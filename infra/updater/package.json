@@ -11,7 +11,7 @@
     "test": "vitest run --root ../.. infra/updater/src"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.6",
+    "@hono/node-server": "2.1.11",
     "@agentic-smith/contracts": "workspace:*",
     "@agentic-smith/core": "workspace:*",
     "@agentic-smith/logging": "workspace:*",
