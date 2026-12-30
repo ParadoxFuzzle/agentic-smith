@@ -39,6 +39,11 @@ export interface MessagingEnvironmentValues {
   sendbluePhoneNumber?: string | undefined;
   slackBotToken?: string | undefined;
   slackSigningSecret?: string | undefined;
+  discordBotToken?: string | undefined;
+  discordPublicKey?: string | undefined;
+  discordApplicationId?: string | undefined;
+  /** Hold the Gateway websocket open for ambient messages; false only when disabled. */
+  discordGateway?: boolean | undefined;
   whatsappAccessToken?: string | undefined;
   whatsappPhoneNumberId?: string | undefined;
   whatsappAppSecret?: string | undefined;
@@ -59,6 +64,70 @@ export interface MessagingEnvironmentValues {
   photonProjects?: PhotonProjectCredentials[] | undefined;
 }
 
+/** One Gateway session. The adapter's listener is built for serverless calls and stops by itself. */
+const DISCORD_GATEWAY_SESSION_MS = 6 * 60 * 60 * 1_000;
+const DISCORD_GATEWAY_RETRY_MS = 5_000;
+
+/** Runtime-only Gateway methods; the chat SDK's `Adapter` type does not declare them. */
+type DiscordGatewayAdapter = Adapter & {
+  startGatewayListener?: (
+    options: { waitUntil: (task: Promise<unknown>) => void },
+    durationMs?: number,
+    signal?: AbortSignal,
+  ) => Promise<Response>;
+};
+
+/**
+ * Keep Discord's Gateway websocket connected for the life of the process.
+ *
+ * The adapter's listener forwards into the Chat instance in process, which is
+ * what lets ordinary channel messages reach the same inbound sink as webhook
+ * interactions. It disconnects after `DISCORD_GATEWAY_SESSION_MS` (or an abort),
+ * so a long-lived host loops sessions instead of relying on one to last forever.
+ */
+async function runDiscordGateway(adapter: Adapter, signal: AbortSignal): Promise<void> {
+  const gateway = adapter as DiscordGatewayAdapter;
+  const start = gateway.startGatewayListener?.bind(adapter);
+  if (!start) {
+    getLogger().warn("discord gateway unavailable: adapter exposes no startGatewayListener");
+    return;
+  }
+  while (!signal.aborted) {
+    let session: Promise<unknown> | undefined;
+    try {
+      const started = await start(
+        {
+          waitUntil: (task) => {
+            session = task;
+          },
+        },
+        DISCORD_GATEWAY_SESSION_MS,
+        signal,
+      );
+      if (!started.ok) throw new Error(`Gateway listener refused to start (${started.status})`);
+      if (!session) throw new Error("Gateway listener started no session");
+      await session;
+    } catch (error) {
+      if (signal.aborted) return;
+      getLogger().warn("Discord Gateway session ended; reconnecting", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    if (signal.aborted) return;
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, DISCORD_GATEWAY_RETRY_MS);
+      signal.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        { once: true },
+      );
+    });
+  }
+}
+
 export function messagingEnvFromProcess(
   env: Record<string, string | undefined>,
 ): MessagingEnvironmentValues {
@@ -73,6 +142,12 @@ export function messagingEnvFromProcess(
     sendbluePhoneNumber: clean(env.SENDBLUE_PHONE_NUMBER),
     slackBotToken: clean(env.SLACK_BOT_TOKEN),
     slackSigningSecret: clean(env.SLACK_SIGNING_SECRET),
+    discordBotToken: clean(env.DISCORD_BOT_TOKEN),
+    discordPublicKey: clean(env.DISCORD_PUBLIC_KEY),
+    discordApplicationId: clean(env.DISCORD_APPLICATION_ID),
+    // Unset means on: a long-lived API can hold the socket, and only an explicit
+    // opt-out leaves a webhook-only deployment without ambient chat.
+    discordGateway: clean(env.DISCORD_GATEWAY)?.toLowerCase() !== "false",
     whatsappAccessToken: clean(env.WHATSAPP_ACCESS_TOKEN),
     whatsappPhoneNumberId: clean(env.WHATSAPP_PHONE_NUMBER_ID),
     whatsappAppSecret: clean(env.WHATSAPP_APP_SECRET),
@@ -123,6 +198,15 @@ export function telegramBotsFromEnv(
   }
   bots.sort((a, b) => a.name.localeCompare(b.name));
   return bots;
+}
+
+/** Comma-separated id list from the environment; unset and empty both mean none. */
+export function idsFromEnv(value: string | undefined): string[] | undefined {
+  const ids = value
+    ?.split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  return ids && ids.length > 0 ? ids : undefined;
 }
 
 /** One extra Photon project, mounted as provider `photon-<name>`. */
@@ -272,6 +356,33 @@ export function messagingPlatformsFromEnv(
       enrichTeamRoom: enrichSlackTeamRoom,
       redeliveryKeys: slackRedeliveryKeys,
       isPermanentSendError: (error) => SLACK_PERMANENT_ERRORS.has(slackPlatformError(error) ?? ""),
+    });
+  }
+
+  // HTTP Interactions carry slash commands, buttons, and Discord's PING check,
+  // while ordinary messages arrive only over the Gateway websocket. The
+  // long-lived API holds that socket open; DISCORD_GATEWAY=false leaves a
+  // webhook-only deployment answering commands and buttons alone. publicKey is
+  // required because without it the adapter would accept unsigned posts.
+  if (env.discordBotToken && env.discordPublicKey && env.discordApplicationId) {
+    const config = {
+      botToken: env.discordBotToken,
+      publicKey: env.discordPublicKey,
+      applicationId: env.discordApplicationId,
+    };
+    const adapter = lazyChatAdapter("discord", async () => {
+      const { createDiscordAdapter } = await import("@chat-adapter/discord");
+      return createDiscordAdapter(config);
+    });
+    platforms.push({
+      provider: "discord",
+      capabilities: { direct: true, groups: true, receipt: "typing", files: true },
+      adapter,
+      // Every guild message is answered, including thread follow-ups; the
+      // adapter only delivers messages from servers and threads it can see.
+      ...(env.discordGateway === false
+        ? {}
+        : { startGateway: (signal: AbortSignal) => runDiscordGateway(adapter, signal) }),
     });
   }
 

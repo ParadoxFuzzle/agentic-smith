@@ -1,4 +1,4 @@
-import { runContinueJob, runJobKey } from "@agentic-smith/adapter-kit";
+import { historyCompactJob, runContinueJob, runJobKey } from "@agentic-smith/adapter-kit";
 import { settleCallRequest } from "@agentic-smith/adapters";
 import type { Actor } from "@agentic-smith/contracts";
 import {
@@ -43,6 +43,7 @@ import {
   setThreadSnooze,
   setThreadUnreadState,
 } from "../thread-read-state.js";
+import { archiveThreadConversation } from "../thread-archive.js";
 import { threadSnapshot } from "../thread-snapshot.js";
 import { isStopMessage, stopThreadRuns } from "../thread-stop.js";
 import type { ThreadTarget } from "../thread-target.js";
@@ -318,6 +319,8 @@ export function threadsRoutes(ctx: RouterContext) {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
         const contextBotId = target.kind === "bot" ? target.botId : target.memberBotIds[0];
         if (!contextBotId) throw new IsolationError();
+        // Saved first, so a failed archive leaves the conversation untouched.
+        if (input.archive) await archiveThreadConversation(deps, context.actor, target);
         const { cancelledRunIds, historyCompactionGeneration } = await deps.events.clearThread({
           spaceId: context.actor.spaceId,
           threadId: target.threadId,
@@ -362,6 +365,20 @@ export function threadsRoutes(ctx: RouterContext) {
           }
         }
         return { ok: true as const };
+      }),
+      compact: authed.threads.compact.handler(async ({ context, input }) => {
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const thread = await deps.prisma.thread.findUnique({
+          where: { id: target.threadId },
+          select: { id: true, botId: true, nextMessageSeq: true },
+        });
+        // Group threads without their own bot, and empty conversations, have nothing to summarize.
+        if (!thread?.botId || thread.nextMessageSeq === 0) {
+          return { ok: true as const, queued: false };
+        }
+        // Keyed by thread, so a second press replaces the pending job instead of stacking one.
+        await deps.jobs.enqueue(historyCompactJob(thread.id, context.actor.userId));
+        return { ok: true as const, queued: true };
       }),
       followUp: authed.threads.followUp.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);

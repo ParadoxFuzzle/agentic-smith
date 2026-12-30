@@ -73,7 +73,13 @@ it("trusts a site from the prompt, then opens its links directly", async () => {
   await vi.waitFor(() => expect(rpcMock.trustedLinkSites.list).toHaveBeenCalled());
 
   await act(async () => view.links()[0]?.click());
-  await act(async () => view.button("Always open example.test")?.click());
+  // The trust label names the registrable domain, loaded when the prompt opens.
+  const trustButton = await vi.waitFor(() => {
+    const button = view.button("Always open example.test");
+    if (!button) throw new Error("Trust button not ready");
+    return button;
+  });
+  await act(async () => trustButton.click());
   expect(open).toHaveBeenCalledWith("https://docs.example.test/a", "_blank", "noopener,noreferrer");
   expect(rpcMock.trustedLinkSites.trust).toHaveBeenCalledWith({
     url: "https://docs.example.test/a",

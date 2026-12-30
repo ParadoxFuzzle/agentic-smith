@@ -34,6 +34,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { OpenRouterCreditsHint } from "../components/OpenRouterCreditsHint";
 import { thinkingLevelLabel } from "../lib/model-catalog";
 import { spaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
@@ -54,6 +55,8 @@ type Props = {
   credentials: ModelCredential[];
   modelRole?: ModelRole;
   title: string;
+  /** What this purpose does, shown under the heading. */
+  description?: ReactNode;
   /** What runs when the first slot is empty. */
   defaultLabel: string;
   providers: ConnectableProvider[];
@@ -107,6 +110,7 @@ export function ModelRoleSettings({
   credentials,
   modelRole: role = "main",
   title,
+  description,
   defaultLabel,
   providers,
   providerLabel,
@@ -186,6 +190,7 @@ export function ModelRoleSettings({
     state.catalog,
     credentials,
     role === "computer",
+    role === "embedding",
   ).map((choice) => ({
     ...(entryFor(choice) ?? {
       provider: choice.provider,
@@ -299,6 +304,9 @@ export function ModelRoleSettings({
         <SectionHeading variant="heading">{title}</SectionHeading>
         {headerAction}
       </div>
+      {description ? (
+        <p className="mb-2.5 text-body-sm leading-[1.5] text-muted-foreground">{description}</p>
+      ) : null}
       <ol className="divide-y divide-border rounded-xl border border-border">
         {primary ? null : (
           <li className={`${rowClass} ${ordered ? "ps-8" : ""}`} data-testid="model-role-default">
@@ -502,6 +510,11 @@ export function ModelRoleSettings({
           </li>
         ) : null}
       </ol>
+      <OpenRouterCreditsHint
+        provider={primary?.provider}
+        modelId={primary?.modelId}
+        className="mt-2"
+      />
       {panel}
       {state.busy && !settings ? (
         <Spinner className="mt-3" aria-label={t`Loading model catalog…`} />

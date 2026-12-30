@@ -27,13 +27,12 @@ const NOTHING_COMPACTED = -1;
 export function shouldEnqueueCompaction(
   nextMessageSeq: number,
   historyCompactedUpToSeq: number | null,
-  windowSize: number,
-  batchSize: number,
+  triggerSize: number,
 ): boolean {
   const compactedUpTo = historyCompactedUpToSeq ?? NOTHING_COMPACTED;
   // Messages occupy seq 0..nextMessageSeq-1, and everything up to and including compactedUpTo is
   // already compacted, so the uncompacted count is (nextMessageSeq - 1) - compactedUpTo.
-  return nextMessageSeq - compactedUpTo - 1 >= windowSize + batchSize;
+  return nextMessageSeq - compactedUpTo - 1 >= triggerSize;
 }
 
 export function nextCompactionBatchRange(
@@ -43,8 +42,12 @@ export function nextCompactionBatchRange(
   return { fromSeqExclusive: historyCompactedUpToSeq ?? NOTHING_COMPACTED, take: batchSize };
 }
 
-export const COMPACTION_BATCH_SIZE = 50;
 export const HISTORY_WINDOW_SIZE = 50;
+export const COMPACTION_BATCH_SIZE = 50;
+/** Start before the window overflows; the oldest 10 messages are summarized early. */
+export const COMPACTION_EARLY_BATCH_SIZE = 10;
+/** Keep the newest 50 messages verbatim and compact once 10 more have aged out. */
+export const COMPACTION_TRIGGER_SIZE = HISTORY_WINDOW_SIZE + COMPACTION_EARLY_BATCH_SIZE;
 export const LEGACY_HISTORY_WINDOW_SIZE = 200;
 export const MAX_COMPACTED_SUMMARY_CHARS = 20_000;
 export const MAX_RECALLED_MEMORIES = 5;
@@ -135,10 +138,10 @@ export function formatRecalledMemory(
 }
 
 /**
- * Upper bound on the transcript handed to the summarizer. A 50-message batch is normally far
- * smaller than this; the cap exists so an unusually large batch can't exceed the summarizer's
- * context window and wedge a thread's compaction permanently (the cursor never advances on
- * failure, so the same batch would be retried forever).
+ * Upper bound on the transcript handed to the summarizer. A normal batch is far smaller than
+ * this; the cap exists so an unusually large batch can't exceed the summarizer's context window
+ * and wedge a thread's compaction permanently (the cursor never advances on failure, so the same
+ * batch would be retried forever).
  */
 export const MAX_TRANSCRIPT_CHARS = 40_000;
 
@@ -316,7 +319,15 @@ export async function compactHistory(
   }
 
   if (!bootstrappingLocalSummary) {
-    const range = nextCompactionBatchRange(previousCursor, COMPACTION_BATCH_SIZE);
+    // Summarize only what has fallen outside the verbatim window. Early compaction therefore
+    // takes the oldest 10 messages and leaves the newest 50 untouched; a backlog can still take
+    // the full 50-message batch.
+    const uncompactedMessages = thread.nextMessageSeq - (previousCursor ?? NOTHING_COMPACTED) - 1;
+    const batchSize =
+      uncompactedMessages > HISTORY_WINDOW_SIZE
+        ? Math.min(COMPACTION_BATCH_SIZE, uncompactedMessages - HISTORY_WINDOW_SIZE)
+        : COMPACTION_BATCH_SIZE;
+    const range = nextCompactionBatchRange(previousCursor, batchSize);
     fromSeqExclusive = range.fromSeqExclusive;
     batch = await deps.prisma.message.findMany({
       where: { threadId, seq: { gt: range.fromSeqExclusive } },
@@ -602,8 +613,7 @@ export async function compactHistory(
     shouldEnqueueCompaction(
       latest.nextMessageSeq,
       latest.historyCompactedUpToSeq,
-      HISTORY_WINDOW_SIZE,
-      COMPACTION_BATCH_SIZE,
+      COMPACTION_TRIGGER_SIZE,
     )
   ) {
     await deps.jobs.enqueue(historyCompactJob(threadId, requesterId));

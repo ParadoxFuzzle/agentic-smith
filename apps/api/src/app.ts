@@ -822,13 +822,15 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   });
   mountAppAssociation(app, env);
   if (localEmailEmulator && env.nodeEnv === "development") {
-    app.get(
-      "/api/dev/emails",
-      () =>
-        new Response(JSON.stringify(localEmailEmulator.sent), {
-          headers: { "cache-control": "no-store", "content-type": "application/json" },
-        }),
-    );
+    app.get("/api/dev/emails", (c) => {
+      // The mailbox holds password-reset and magic links. A dev proxy can forward a LAN client;
+      // only let a caller we resolved as loopback read it.
+      const ip = requestClientIp(c);
+      if (ip && !isLocalhostOrLoopbackIp(ip)) return c.notFound();
+      return new Response(JSON.stringify(localEmailEmulator.sent), {
+        headers: { "cache-control": "no-store", "content-type": "application/json" },
+      });
+    });
   }
   app.route(
     "/",
@@ -836,6 +838,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       env.browserMonitoring,
       fetch,
       async (request) => (await auth.api.getSession({ headers: request.headers }))?.user.id,
+      requestClientIp,
     ),
   );
   app.route("/", cspReportRoutes(requestClientIp));
@@ -1133,13 +1136,21 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   };
 }
 
+// One env object is one server, so its trusted origins are built once instead of per request.
+const trustedOriginSets = new WeakMap<object, Set<string>>();
+
 export function isTrustedOrigin(
   origin: string,
   env: Pick<AppEnv, "webOrigin" | "apiUrl" | "authUrl">,
 ) {
   if (!origin) return true;
   if (origin.startsWith("agentic-smith://")) return true;
-  return new Set(trustedRequestOrigins(env)).has(origin);
+  let origins = trustedOriginSets.get(env);
+  if (!origins) {
+    origins = new Set(trustedRequestOrigins(env));
+    trustedOriginSets.set(env, origins);
+  }
+  return origins.has(origin);
 }
 
 export function trustedRequestOrigins(env: Pick<AppEnv, "webOrigin" | "apiUrl" | "authUrl">) {

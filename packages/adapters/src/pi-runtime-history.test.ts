@@ -1,4 +1,5 @@
 import type { AgentRunRequest } from "@agentic-smith/adapter-kit";
+import { createLogger, createTestSink, installLogger } from "@agentic-smith/logging";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const captured = vi.hoisted(() => ({
@@ -165,6 +166,49 @@ describe("Pi history replay", () => {
     ]);
     expect(captured.prompt).toBe("[User]: @Boris who named the project?");
     expect(JSON.stringify(messages)).not.toContain("Assistant:");
+  });
+
+  it("squeezes a very long replayed history and keeps recent turns verbatim", async () => {
+    const turn = (index: number) =>
+      `Message ${index} decided to use /srv/app/config-${index}.json. ${"Detail sentence that matters. ".repeat(150)}`;
+    const history = Array.from({ length: 20 }, (_, index) => ({
+      id: `m${index}`,
+      role: "user" as const,
+      content: turn(index),
+    }));
+    const replayed = view(await replay({ history })) as Array<{ content: string }>;
+    const before = history.reduce((sum, message) => sum + message.content.length, 0);
+    const after = replayed.reduce((sum, message) => sum + String(message.content).length, 0);
+    expect(before).toBeGreaterThan(60_000);
+    expect(after).toBeLessThan(before);
+    expect(replayed.map((message) => message.content).slice(-8)).toEqual(
+      history.slice(-8).map((message) => message.content),
+    );
+    expect(replayed.some((message) => message.content.includes("/srv/app/config-0.json"))).toBe(
+      true,
+    );
+  });
+
+  it("logs the characters before and after a squeeze for the run", async () => {
+    const sink = createTestSink();
+    installLogger(createLogger({ service: "test", sinks: [sink] }));
+    try {
+      const turn = (index: number) =>
+        `Message ${index} decided to use /srv/app/config-${index}.json. ${"Detail sentence that matters. ".repeat(150)}`;
+      const history = Array.from({ length: 20 }, (_, index) => ({
+        id: `m${index}`,
+        role: "user" as const,
+        content: turn(index),
+      }));
+      await replay({ history });
+      const event = sink.events.find((candidate) => candidate.message === "context.squeeze");
+      expect(event).toMatchObject({ runId: "run" });
+      expect(Number(event?.charsBefore)).toBeGreaterThan(Number(event?.charsAfter));
+      expect(Number(event?.savingsPct)).toBeGreaterThan(0);
+      expect(Number(event?.turnsCompressed)).toBeGreaterThan(0);
+    } finally {
+      installLogger(createLogger({ service: "test", level: "off", sinks: [] }));
+    }
   });
 
   it("leaves the current prompt bare in a direct chat", async () => {

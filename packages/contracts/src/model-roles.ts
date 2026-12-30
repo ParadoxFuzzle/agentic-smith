@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { Id, ThinkingLevelSchema } from "./ids.js";
+import { isEmbeddingModelId } from "./model-backups.js";
 import type { ModelCatalogEntry } from "./model-connections.js";
 import { ModelBackupChoiceSchema, modelChoiceListSchema } from "./model-connections.js";
 
 /** Add purposes here; connections, persistence, pickers and backups stay shared. */
-export const ModelRoleSchema = z.enum(["main", "approval", "computer"]);
+export const ModelRoleSchema = z.enum(["main", "approval", "computer", "embedding"]);
 export type ModelRole = z.infer<typeof ModelRoleSchema>;
 export const ModelRoleChoiceSchema = ModelBackupChoiceSchema.extend({
   thinkingLevel: ThinkingLevelSchema.nullable().optional(),
@@ -27,6 +28,8 @@ export const ModelRoleViewSchema = ModelRoleSettingsSchema.extend({
 export type ModelRoleView = z.infer<typeof ModelRoleViewSchema>;
 
 export function modelSupportsRole(entry: ModelCatalogEntry, role: ModelRole): boolean {
+  if (role === "embedding") return entry.protocol !== "decisions" && isEmbeddingModelId(entry.id);
+  if (isEmbeddingModelId(entry.id)) return false;
   if (role === "approval") return true;
   return entry.protocol !== "decisions" && (role !== "computer" || entry.images !== false);
 }

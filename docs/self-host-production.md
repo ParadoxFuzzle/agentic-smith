@@ -64,6 +64,12 @@ AGENTIC_SMITH_IMAGE_TAG=local
 # AGENTIC_SMITH_UPDATER_TOKEN=replace-with-32-plus-character-updater-token
 ```
 
+For a public install that others sign up to, add `AGENTIC_SMITH_REQUIRE_OWN_MODEL=true` so each
+account connects its own model and the deployment's key never pays for their runs
+([models](./self-host-models.md#deployment-model)). Accounts stay separated by workspace: there is
+no app-admin role that reads another workspace's chats, memory, vault or files
+([sign-in and accounts](./self-host-accounts.md)).
+
 4. Build the images from your checkout and start the stack, then verify its public health endpoint:
 
 ```bash

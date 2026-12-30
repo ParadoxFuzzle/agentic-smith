@@ -2457,3 +2457,18 @@ it.each([
     expect(onSend.mock.calls[0]?.[0]).toBe("please book the flight and a hotel");
   },
 );
+
+it("offers a fresh-context action and a compact action beside send", () => {
+  const onFreshContext = vi.fn();
+  const onCompact = vi.fn();
+  renderComposer(vi.fn(), { onFreshContext, onCompact });
+  act(() => root?.render(<Composer {...composerProps} />));
+  act(() =>
+    container
+      ?.querySelector<HTMLButtonElement>("[data-testid='composer-fresh-context']")
+      ?.click(),
+  );
+  act(() => container?.querySelector<HTMLButtonElement>("[data-testid='composer-compact']")?.click());
+  expect(onFreshContext).toHaveBeenCalledTimes(1);
+  expect(onCompact).toHaveBeenCalledTimes(1);
+});

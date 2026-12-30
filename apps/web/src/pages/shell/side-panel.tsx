@@ -5,23 +5,30 @@ import type {
   Group,
   ThreadSnapshot,
 } from "@agentic-smith/contracts";
-import { Button } from "@agentic-smith/ui-web";
+import { Button, toast } from "@agentic-smith/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
+import { Suspense } from "react";
 import { ComputerMaintenanceActions } from "../../components/ComputerMaintenanceActions";
 import { PagesList } from "../../components/pages/PagesList";
 import type { Panel } from "../../lib/right-panel-state";
+import { lazyComponent } from "../../lib/preload-recovery";
 import type { createSpaceRpc } from "../../lib/rpc";
+import { errorText } from "../../lib/user-error";
 import { computerPanelNeedsMaintenance } from "../../lib/thread-events";
 import { CreateGroupForm, GroupSettings } from "../GroupPanel";
 import { ResizableSidePanel } from "../ResizableSidePanel";
 import { RoutineEditor } from "../RoutineEditor";
 import type { SettingsSection } from "../shell-overlay";
-import { AgentImportForm } from "./agent-import";
 import type { BotPanelTab } from "./bot-panel";
 import { BotSettings } from "./bot-panel";
 import { firstThreadRoute } from "./use-shell-navigation";
+
+// The import parser and its YAML reader are large, so they load when the panel opens.
+const AgentImportForm = lazyComponent(() =>
+  import("./agent-import").then((module) => module.AgentImportForm),
+);
 
 /** The panel beside the chat: a bot's tabs, a routine, a group, or an import. */
 export function ShellSidePanel({
@@ -178,13 +185,15 @@ export function ShellSidePanel({
             />
           ) : null}
           {panel === "import-agent" ? (
-            <AgentImportForm
-              onClose={() => setPanel(null)}
-              onCreated={(bot) => {
-                openCreatedBot(bot);
-                void refreshBots().catch(() => undefined);
-              }}
-            />
+            <Suspense fallback={null}>
+              <AgentImportForm
+                onClose={() => setPanel(null)}
+                onCreated={(bot) => {
+                  openCreatedBot(bot);
+                  void refreshBots().catch(() => undefined);
+                }}
+              />
+            </Suspense>
           ) : null}
           {botTab && active ? (
             <BotSettings
@@ -224,6 +233,16 @@ export function ShellSidePanel({
                 a.download = `${active.name.toLowerCase().replace(/\s+/g, "-")}-export.json`;
                 a.click();
                 URL.revokeObjectURL(url);
+              }}
+              onCompact={() => {
+                void rpc.threads.compact({ botId: active.id }).then(
+                  (result) => {
+                    if (result.queued) toast.success(t`Compacting conversation…`);
+                    else toast.info(t`Nothing to compact yet`);
+                  },
+                  (error: unknown) =>
+                    toast.error(errorText(error, t`Could not compact conversation`)),
+                );
               }}
               onClear={() => onClearBot(active)}
             />

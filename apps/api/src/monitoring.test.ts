@@ -8,7 +8,12 @@ import { requestLogging } from "@agentic-smith/logging/hono";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadEnv } from "./env.js";
-import { MAX_MONITORING_ENVELOPE_BYTES, monitoringRoutes, parseDsn } from "./monitoring.js";
+import {
+  MAX_MONITORING_ENVELOPE_BYTES,
+  MONITORING_REPORTS_PER_MINUTE,
+  monitoringRoutes,
+  parseDsn,
+} from "./monitoring.js";
 
 const DSN = "https://publickey@errors.example.com/8";
 const CONFIG = { dsn: DSN, environment: "lg-acme", release: "abc" };
@@ -135,6 +140,25 @@ describe("monitoring routes", () => {
     expect((await post("not json")).status).toBe(403);
     expect((await post("x".repeat(MAX_MONITORING_ENVELOPE_BYTES + 1))).status).toBe(413);
     expect(calls).toHaveLength(0);
+  });
+
+  it("limits reports from one address", async () => {
+    const { calls, impl } = recordingFetch();
+    const app = monitoringRoutes(
+      CONFIG,
+      impl,
+      async () => undefined,
+      () => "203.0.113.7",
+    );
+    const post = () =>
+      app.request("/api/monitoring/tunnel", { method: "POST", body: envelope(DSN) });
+    for (let index = 0; index < MONITORING_REPORTS_PER_MINUTE; index += 1) {
+      expect((await post()).status).toBe(200);
+    }
+    const limited = await post();
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBe("60");
+    expect(calls).toHaveLength(MONITORING_REPORTS_PER_MINUTE);
   });
 
   it("does not expose the tunnel when disabled and reports upstream failures", async () => {

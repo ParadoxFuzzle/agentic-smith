@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   connectedBackupOptions,
   connectionDisplayName,
+  isEmbeddingModelId,
   modelRoleChoiceKey,
   moveBackupChoice,
   sameBackupChoices,
@@ -213,6 +214,26 @@ describe("connected backup model choices", () => {
         providerName: "OpenAI-compatible",
       },
     ]);
+  });
+
+  it("offers embedding ids only to the embedding purpose", () => {
+    const local = {
+      ...credentials[1]!,
+      enabledModelIds: ["custom-model", "nomic-embed-text"],
+    };
+    expect(connectedBackupOptions(catalog, [local]).map((option) => option.modelId)).not.toContain(
+      "nomic-embed-text",
+    );
+    expect(
+      connectedBackupOptions(catalog, [local], false, true).map((option) => option.modelId),
+    ).toEqual(["nomic-embed-text"]);
+  });
+
+  it("recognizes common embedding model ids", () => {
+    expect(isEmbeddingModelId("nomic-embed-text")).toBe(true);
+    expect(isEmbeddingModelId("text-embedding-3-small")).toBe(true);
+    expect(isEmbeddingModelId("bge-m3")).toBe(true);
+    expect(isEmbeddingModelId("custom-model")).toBe(false);
   });
 
   it("offers each compatible connection's own enabled ids", () => {

@@ -242,9 +242,8 @@ export function createBackgroundJobHandlers(deps: {
       await runAsSystem("check a push receipt", () => deps.notifications?.checkReceipt(payload));
     },
     "history.compact": asOwner(thread, async (payload) => {
-      // Retrieval policies use stored context without paid message-count compaction.
-      // Skip legacy backlog work after a policy change.
-      if (deps.executor.contextStrategy && deps.executor.contextStrategy !== "current") return;
+      // Every context strategy reads the compacted summary cursor, so run queued backlog work
+      // regardless of the strategy in force; a policy change must not drop it.
       await compactHistory(
         {
           prisma: deps.prisma,

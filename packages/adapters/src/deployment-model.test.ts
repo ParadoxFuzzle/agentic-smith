@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveDeploymentModel } from "./deployment-model.js";
+import { resolveDeploymentFallback, resolveDeploymentModel } from "./deployment-model.js";
 
 // Host credentials come from the process, so blank the ones a developer machine or CI
 // host may carry; each case states its own.
@@ -72,6 +72,26 @@ describe("resolveDeploymentModel", () => {
       configured: false,
       hostCredentials: false,
     });
+  });
+
+  it("offers no deployment model to accounts that must connect their own", () => {
+    const source = {
+      OPENROUTER_API_KEY: "or-key",
+      PI_FALLBACK_MODEL: "anthropic/claude-haiku-5.5",
+      AGENTIC_SMITH_REQUIRE_OWN_MODEL: "true",
+    };
+    expect(resolveDeploymentModel(source)).toEqual({
+      provider: "openrouter",
+      model: "anthropic/claude-haiku-5.5",
+      key: undefined,
+      configured: false,
+      hostCredentials: false,
+    });
+    expect(resolveDeploymentFallback(source)).toBeUndefined();
+    // Only the documented value opts in; a stray "1" leaves the deployment funded.
+    expect(
+      resolveDeploymentModel({ ...source, AGENTIC_SMITH_REQUIRE_OWN_MODEL: "1" }).configured,
+    ).toBe(true);
   });
 
   it("runs a provider that authenticates from the host without a key", () => {
@@ -162,5 +182,43 @@ describe("resolveDeploymentModel", () => {
         ...overrides,
       }),
     ).toMatchObject({ key: undefined, configured: false, hostCredentials: false });
+  });
+});
+
+describe("resolveDeploymentFallback", () => {
+  it("runs a paid backup on the deployment provider's key", () => {
+    expect(
+      resolveDeploymentFallback({
+        PI_DEFAULT_PROVIDER: "openrouter",
+        OPENROUTER_API_KEY: "or-key",
+        PI_FALLBACK_MODEL: "anthropic/claude-haiku-5.5",
+      }),
+    ).toEqual({
+      provider: "openrouter",
+      model: "anthropic/claude-haiku-5.5",
+      key: "or-key",
+    });
+  });
+
+  it("takes another provider's own key, and is absent without a model or a key", () => {
+    expect(
+      resolveDeploymentFallback({
+        PI_FALLBACK_PROVIDER: "anthropic",
+        PI_FALLBACK_MODEL: "claude-haiku-5.5",
+        ANTHROPIC_API_KEY: "sk-ant-key",
+      }),
+    ).toEqual({ provider: "anthropic", model: "claude-haiku-5.5", key: "sk-ant-key" });
+    expect(resolveDeploymentFallback({ OPENROUTER_API_KEY: "or-key" })).toBeUndefined();
+    expect(
+      resolveDeploymentFallback({ PI_FALLBACK_MODEL: "anthropic/claude-haiku-5.5" }),
+    ).toBeUndefined();
+    // Never another vendor's key.
+    expect(
+      resolveDeploymentFallback({
+        PI_FALLBACK_PROVIDER: "anthropic",
+        PI_FALLBACK_MODEL: "claude-haiku-5.5",
+        OPENROUTER_API_KEY: "or-key",
+      }),
+    ).toBeUndefined();
   });
 });

@@ -16,7 +16,7 @@ import {
   clampCatalogThinkingLevel,
   compatibleThinkingLevels,
   connectionFormFields,
-  pickCatalogModelId,
+  connectionFormModelId,
   popularModelProvidersFirst,
 } from "@agentic-smith/core";
 import { useLingui } from "@lingui/react/macro";
@@ -222,10 +222,8 @@ export function useOnboardingModel({
     cancelOAuthAttempt();
     setProviderAuth(auth);
     setManualModelId(false);
-    const nextModelId =
-      nextProvider === OPENAI_COMPATIBLE_PROVIDER_ID
-        ? ""
-        : pickCatalogModelId(catalog, nextProvider);
+    // Same default as the connection form: OpenRouter opens on its free router.
+    const nextModelId = connectionFormModelId({ catalog, provider: nextProvider });
     openConnection(
       nextProvider,
       nextModelId,

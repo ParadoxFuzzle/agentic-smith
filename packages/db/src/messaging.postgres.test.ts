@@ -1,7 +1,11 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
-import { issueMessagingLinkCode, provisionMessagingIdentity } from "./messaging.js";
+import {
+  issueMessagingLinkCode,
+  provisionMessagingIdentity,
+  redeemMessagingLinkCode,
+} from "./messaging.js";
 import { asSystem, runAsSystem } from "./row-security.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -194,6 +198,67 @@ describePostgres("provisionMessagingIdentity (PostgreSQL)", () => {
       });
       await asSystem(prisma).organization.deleteMany({ where: { id: first.spaceId } });
       await asSystem(prisma).user.deleteMany({ where: { id: first.userId } });
+    }
+  });
+
+  it("takes over its own first-contact identity, but not another person's address", async () => {
+    const stamp = Date.now();
+    const owner = await asSystem(prisma).user.create({
+      data: {
+        id: `linkowner${stamp}`,
+        name: "Link Owner",
+        email: `linkowner${stamp}@example.com`,
+        emailVerified: true,
+      },
+    });
+    const other = await asSystem(prisma).user.create({
+      data: {
+        id: `linkother${stamp}`,
+        name: "Other",
+        email: `linkother${stamp}@example.com`,
+        emailVerified: true,
+      },
+    });
+    const issue = (userId: string) =>
+      runAsSystem("messaging inbound", () =>
+        issueMessagingLinkCode(prisma, {
+          userId,
+          spaceId: provisioned!.spaceId,
+          botId: provisioned!.botId,
+        }),
+      );
+    const redeem = (code: string, dmThreadId: string | null) =>
+      runAsSystem("messaging inbound", () =>
+        redeemMessagingLinkCode(prisma, { code, provider, address, dmThreadId }),
+      );
+    const issued = await issue(owner.id);
+    const otherCode = await issue(other.id);
+    try {
+      // The account that signs in owns the line its first DM auto-provisioned.
+      const redeemed = await redeem(issued.code, "dm-first-contact");
+
+      expect(redeemed?.userId).toBe(owner.id);
+      const identity = await asSystem(prisma).messagingIdentity.findUnique({
+        where: { provider_address: { provider, address } },
+      });
+      expect(identity!.userId).toBe(owner.id);
+      expect(identity!.botId).toBe(provisioned!.botId);
+      expect(identity!.dmThreadId).toBe("dm-first-contact");
+      expect(
+        await asSystem(prisma).messagingLinkCode.findUnique({ where: { code: issued.code } }),
+      ).toBeNull();
+
+      // Someone else's code cannot take the address, and is not spent trying.
+      const refused = await redeem(otherCode.code, null);
+      expect(refused).toBeNull();
+      expect(
+        await asSystem(prisma).messagingLinkCode.findUnique({ where: { code: otherCode.code } }),
+      ).toBeTruthy();
+    } finally {
+      await asSystem(prisma).messagingLinkCode.deleteMany({
+        where: { userId: { in: [owner.id, other.id] } },
+      });
+      await asSystem(prisma).user.deleteMany({ where: { id: { in: [owner.id, other.id] } } });
     }
   });
 

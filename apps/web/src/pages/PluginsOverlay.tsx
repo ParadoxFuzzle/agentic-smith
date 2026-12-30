@@ -60,12 +60,14 @@ export function PluginsOverlay({
   onConnectedAppsChange,
   onClose,
   onOpenMcp,
+  onNeedsOAuthClient,
   onOpenTemplates,
   activeBotId,
 }: {
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
   onClose: () => void;
   onOpenMcp?: () => void;
+  onNeedsOAuthClient?: (serverId: string) => void;
   onOpenTemplates?: () => void;
   activeBotId?: string;
 }) {
@@ -88,6 +90,7 @@ export function PluginsOverlay({
     detailKey,
     closeDetail,
     onConnectedAppsChange,
+    onNeedsOAuthClient,
   });
   const {
     mcpServers,
@@ -504,6 +507,7 @@ export function PluginsOverlay({
               managed={managedLink(plugin)}
               onBack={() => setPlugin(null)}
               onChanged={refresh}
+              onNeedsOAuthClient={onNeedsOAuthClient}
             />
           ) : detailItem ? (
             <ConnectorDetail item={detailItem} state={state} onBack={closeDetail} />
@@ -554,6 +558,7 @@ export function PluginsOverlay({
               <IntegrationSetup
                 botId={activeBotId}
                 initialQuery={publicCatalogQuery || undefined}
+                onNeedsOAuthClient={onNeedsOAuthClient}
                 onDone={() => {
                   setView("manage");
                   void refresh().catch((err: unknown) =>

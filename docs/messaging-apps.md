@@ -1,12 +1,12 @@
 # Chat apps
 
-Message your bots from Slack, Telegram, WhatsApp, iMessage or SMS, and add them to group chats
-there.
+Message your bots from Slack, Discord, Telegram, WhatsApp, iMessage or SMS, and add them to group
+chats there.
 
 > [!NOTE]
 > **Settings → Messaging** appears only when your server has at least one chat app set up. Which
-> apps you see depends on the server: Slack, Telegram, WhatsApp, iMessage and SMS, and Feishu (Lark)
-> are supported. On a self-hosted server the operator configures them; see
+> apps you see depends on the server: Slack, Discord, Telegram, WhatsApp, iMessage and SMS, and
+> Feishu (Lark) are supported. On a self-hosted server the operator configures them; see
 > [Self-hosting](./self-host.md).
 
 ## Link a bot to a chat app
@@ -34,6 +34,29 @@ workspace or linked its DMs. It answers anyone else in the workspace, including 
 apps, the way it answers a group chat.
 
 A [routine](./routines.md) can also start from a **Slack message**.
+
+## Discord
+
+Set `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, and `DISCORD_APPLICATION_ID` on the server, then point
+the app's **Interactions Endpoint URL** in the Discord Developer Portal at
+`<API_URL>/api/v1/messaging/webhook/discord`. Discord sends a PING to verify the endpoint, and the
+adapter checks the Ed25519 signature on every later post.
+
+Slash commands and button clicks reach the bot this way, and the API also holds Discord's Gateway
+websocket open, so ordinary channel messages arrive too — keep Discord's **Message Content** intent
+enabled on the app, or Gateway messages arrive with no text. In a server the bot answers every
+message it can see, including follow-ups in a thread it is in, with no @mention required. DMs
+always answer too. Set `DISCORD_GATEWAY=false` where the host cannot hold a
+websocket: the bot then answers commands and buttons only.
+
+`/ask <prompt>` is the built-in command. It acknowledges the interaction, then runs the prompt through
+the agent: a DM provisions the sender and answers there, while a command in a server enters channel
+discovery like any other channel message. Register it with the applications API (per-guild before the
+hour-long global propagation).
+
+Add the bot to a server with the `bot` and `applications.commands` scopes. On a local server, a
+tunnel is the usual way to give Discord a public HTTPS endpoint; see
+[Discord through a tunnel](./self-host-integrations.md#discord-through-a-tunnel).
 
 ## Group chats
 

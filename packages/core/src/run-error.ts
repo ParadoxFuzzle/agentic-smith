@@ -302,6 +302,14 @@ export function normalizeRunError(
       kind: "output",
     };
   }
+  if (trimmed === MODEL_OUTPUT_LIMIT_ERROR) {
+    return {
+      summary: translate(MODEL_OUTPUT_LIMIT_ERROR),
+      details,
+      recovery: "model",
+      kind: "output",
+    };
+  }
   if (
     trimmed === MODEL_CONTEXT_TOO_SMALL_ERROR ||
     trimmed === MODEL_REQUEST_LIMIT_ERROR ||

@@ -207,6 +207,7 @@ import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
 import { SettingsScopeSchema, SpaceSettingSchema, settingsScopeInput } from "./settings-scope.js";
 import { SpaceAvailabilitySchema } from "./space-availability.js";
+import { VaultCsvImportInput, VaultCsvImportResult } from "./vault-csv.js";
 
 const botId = z.object({ botId: Id });
 const groupId = z.object({ groupId: Id });
@@ -215,6 +216,25 @@ const threadTarget = z
   .object({
     botId: Id.optional(),
     groupId: Id.optional(),
+  })
+  .superRefine((input, ctx) => {
+    const hasBot = Boolean(input.botId);
+    const hasGroup = Boolean(input.groupId);
+    if (hasBot === hasGroup) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Provide exactly one of botId or groupId",
+        path: ["botId"],
+      });
+    }
+  });
+
+/** A clear can save the transcript first, so a fresh context never loses the old one. */
+const clearThreadInput = z
+  .object({
+    botId: Id.optional(),
+    groupId: Id.optional(),
+    archive: z.boolean().optional(),
   })
   .superRefine((input, ctx) => {
     const hasBot = Boolean(input.botId);
@@ -756,7 +776,15 @@ export const appContract = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
-    clear: oc.input(threadTarget).output(z.object({ ok: z.literal(true) })),
+    clear: oc.input(clearThreadInput).output(z.object({ ok: z.literal(true) })),
+    /** Summarize older messages now instead of waiting for the size trigger. */
+    compact: oc.input(threadTarget).output(
+      z.object({
+        ok: z.literal(true),
+        /** False when the thread has no bot or no messages to summarize. */
+        queued: z.boolean(),
+      }),
+    ),
     answer: oc
       .input(
         threadTarget
@@ -1620,6 +1648,8 @@ export const appContract = {
     remove: oc
       .input(settingsScopeInput.extend({ name: StoredBotSecretName }))
       .output(z.object({ ok: z.literal(true) })),
+    /** Saves each login in a password manager's CSV backup; existing sites and usernames are kept. */
+    importCsv: oc.input(VaultCsvImportInput).output(VaultCsvImportResult),
   },
   /** The vault this Space uses, for apps that predate it. The bot only checks access. */
   botSecrets: {

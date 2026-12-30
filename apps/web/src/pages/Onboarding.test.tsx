@@ -18,6 +18,7 @@ vi.mock("../lib/rpc", () => ({
         }),
     ),
     models: {
+      connect: vi.fn(async () => ({})),
       list: vi.fn(async () => [
         {
           provider: "openai-compatible",
@@ -85,6 +86,86 @@ it("marks onboarding as usable for the desktop only once a step shows", async ()
   expect(host.querySelector("h1")?.textContent).toBe("Connect a model");
   expect(marked()).not.toBeNull();
   act(() => root.unmount());
+});
+
+it("starts an OpenRouter connection on the free router during onboarding", async () => {
+  vi.mocked(rpc.models.list).mockResolvedValueOnce([
+    {
+      provider: "openrouter",
+      providerName: "OpenRouter",
+      id: "anthropic/claude-haiku-5.5",
+      label: "Claude Haiku",
+      billing: "API key",
+      recommended: true,
+    },
+    {
+      provider: "openrouter",
+      providerName: "OpenRouter",
+      id: "openrouter/free",
+      label: "Free router",
+      billing: "API key",
+    },
+  ]);
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.load({ needsModel: true, needsSignupSurvey: false, billingEnabled: false }),
+  );
+
+  await act(async () => document.querySelector<HTMLElement>('[aria-label="Provider"]')!.click());
+  await act(async () =>
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((option) => option.textContent?.includes("OpenRouter"))!
+      .click(),
+  );
+
+  const apiKey = document.querySelector<HTMLInputElement>('input[type="password"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      apiKey,
+      "sk-or-v1-test-key",
+    );
+    apiKey.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(document.querySelector('[aria-label="Model"]')?.textContent).toContain("Free router");
+  expect(document.querySelector('[data-testid="openrouter-credits-hint"]')).toBeNull();
+
+  await act(async () => document.querySelector<HTMLElement>('[aria-label="Model"]')!.click());
+  await act(async () =>
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((option) => option.textContent?.includes("Claude Haiku"))!
+      .click(),
+  );
+  expect(document.querySelector('[data-testid="openrouter-credits-hint"]')?.textContent).toContain(
+    "This model needs OpenRouter credits.",
+  );
+
+  await act(async () => document.querySelector<HTMLElement>('[aria-label="Model"]')!.click());
+  await act(async () =>
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((option) => option.textContent?.includes("Free router"))!
+      .click(),
+  );
+  expect(document.querySelector('[data-testid="openrouter-credits-hint"]')).toBeNull();
+
+  await act(async () =>
+    [...document.querySelectorAll<HTMLButtonElement>("button")]
+      .find((button) => button.textContent === "Continue")!
+      .click(),
+  );
+  await act(async () => {});
+  expect(rpc.models.connect).toHaveBeenCalledWith(
+    expect.objectContaining({ provider: "openrouter", modelId: "openrouter/free" }),
+  );
+  await act(async () => root.unmount());
 });
 
 it("finds and searches a long custom endpoint list during onboarding", async () => {

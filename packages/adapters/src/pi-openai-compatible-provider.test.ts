@@ -798,6 +798,23 @@ describe("openai-compatible provider", () => {
     ).rejects.toThrow(/redirect.*explicit model id/is);
   });
 
+  it.each([401, 403])(
+    "explains %i authentication failures without offering manual entry",
+    async (status) => {
+      const fetchImpl = async () => new Response(null, { status });
+      const probe = (apiKey?: string) =>
+        probeOpenAiCompatibleModels(
+          { baseUrl: "http://127.0.0.1:8000/v1", apiKey },
+          fetchImpl,
+          undefined,
+          OWNER,
+        );
+      await expect(probe()).rejects.toThrow(/requires an API key/);
+      await expect(probe("fixture-key")).rejects.toThrow(/rejected the API key/);
+      await expect(probe()).rejects.not.toThrow(/explicit model id/i);
+    },
+  );
+
   it("clarifies non-2xx probe failures with status and hand-fill hint", async () => {
     const fetchImpl = async () => new Response("nope", { status: 404 });
     await expect(

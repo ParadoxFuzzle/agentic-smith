@@ -7,6 +7,7 @@ import type {
   PluginPreview,
 } from "@agentic-smith/contracts";
 import {
+  MCP_OAUTH_CLIENT_REQUIRED,
   mcpServerConnection,
   mcpServerNeedsSignIn,
   PluginPreviewSchema,
@@ -19,7 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { connectMcpOauth } from "../../lib/mcp-connect";
 import { rpc } from "../../lib/rpc";
 import type { ErrorDetails } from "../../lib/user-error";
-import { errorDetails } from "../../lib/user-error";
+import { errorCode, errorDetails } from "../../lib/user-error";
 import { ErrorNotice } from "../ErrorNotice";
 import { AvailabilityControl, reachesOtherSpaces, useOwnSpaces } from "./space-availability";
 
@@ -160,6 +161,7 @@ export function PluginDetail({
   skillsOnly = false,
   onBack,
   onChanged,
+  onNeedsOAuthClient,
 }: {
   selection: PluginSelection;
   installs: CapabilityInstall[];
@@ -171,6 +173,8 @@ export function PluginDetail({
   skillsOnly?: boolean;
   onBack: () => void;
   onChanged: () => Promise<unknown>;
+  /** Opens the server's settings when its provider needs a pre-registered client. */
+  onNeedsOAuthClient?: (serverId: string) => void;
 }) {
   const { t } = useLingui();
   const [preview, setPreview] = useState<PluginPreview | null>(null);
@@ -269,7 +273,16 @@ export function PluginDetail({
     run(
       server.id,
       async () => {
-        const result = await connectMcpOauth(server.id);
+        let result: Awaited<ReturnType<typeof connectMcpOauth>>;
+        try {
+          result = await connectMcpOauth(server.id);
+        } catch (err) {
+          if (errorCode(err) === MCP_OAUTH_CLIENT_REQUIRED && onNeedsOAuthClient) {
+            onNeedsOAuthClient(server.id);
+            return;
+          }
+          throw err;
+        }
         if (!live.current) return;
         if (result === "authorization_not_requested")
           setNoAuth((current) => new Set([...current, server.id]));

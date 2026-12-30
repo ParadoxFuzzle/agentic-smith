@@ -198,7 +198,10 @@ it("offers the public catalog for a search and sends nothing there until it is p
   expect(publicCatalogRow()).toBeUndefined();
 
   await type(searchBox(), " canva ");
-  expect(host.textContent).toContain("No apps match your search.");
+  // Canva is offered by name here, so its public-catalog row is a second way in, not the only one.
+  expect(
+    host.querySelector('[data-testid="first-party-app-canva"]')?.textContent,
+  ).toContain("Canva");
   expect(publicCatalogRow()?.textContent).toBe("Search MCP servers for “canva”");
   expect(publicSearches()).toHaveLength(0);
 

@@ -57,6 +57,9 @@ export function IntegrationSetupPage() {
           <IntegrationSetup
             botId={botId || undefined}
             onDone={() => navigate(bots.length ? "/app" : "/onboarding")}
+            onNeedsOAuthClient={(serverId) =>
+              navigate(`/app?mcp=${encodeURIComponent(serverId)}&oauth`)
+            }
           />
         ) : (
           <p>

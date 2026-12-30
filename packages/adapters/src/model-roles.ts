@@ -9,6 +9,7 @@ import { backupChoiceKey, usableModelId } from "@agentic-smith/contracts";
 import type { PrismaClient } from "@agentic-smith/db";
 import { appliedModelRole } from "@agentic-smith/db";
 import { resolveAutoReviewChecker } from "./auto-review.js";
+import { resolveDeploymentFallback } from "./deployment-model.js";
 import type { ModelChoice, ModelCredential } from "./model-selection.js";
 import { findConnectedModelCredential } from "./model-selection.js";
 
@@ -33,12 +34,21 @@ export function deploymentModelRole(
       backups: [],
     };
   }
-  // No computer model means the main model works the screen itself.
-  if (role === "computer") return { primary: null, backups: [] };
+  // No computer model means the main model works the screen itself. Embeddings are
+  // opt-in and never inherit the chat deployment default.
+  if (role === "computer" || role === "embedding") return { primary: null, backups: [] };
   const provider = defaults.settings?.defaultModelProvider ?? defaults.deployment?.provider;
   const modelId =
     usableModelId(defaults.settings?.defaultModelId) ?? usableModelId(defaults.deployment?.model);
-  return { primary: provider && modelId ? { provider, modelId } : null, backups: [] };
+  const fallback = resolveDeploymentFallback(defaults.env);
+  // A deployment backup runs on the deployment key, so it is offered only when it names the
+  // provider being run; a run on some other model has no credential to hand it.
+  const backup =
+    fallback && fallback.provider === provider && fallback.model !== modelId ? fallback : undefined;
+  return {
+    primary: provider && modelId ? { provider, modelId } : null,
+    backups: backup ? [{ provider: backup.provider, modelId: backup.model }] : [],
+  };
 }
 
 export type EffectiveModelRole = ModelRoleSettings & {

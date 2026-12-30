@@ -1,0 +1,15 @@
+# Tunnel overlay for a production stack with no public web listener.
+#
+# Layer after the base file (and the Docker-computer overlay when used):
+#   docker compose --env-file .env \
+#     -f infra/compose/docker-compose.prod.yml \
+#     -f infra/compose/docker-compose.prod.docker.yml \
+#     -f infra/compose/docker-compose.prod.tunnel.yml up -d
+#
+# Caddy listens on plain HTTP at :8080 behind cloudflared. Point the tunnel
+# ingress at http://127.0.0.1:${CADDY_TUNNEL_PORT} and set CADDYFILE_PATH to
+# infra/compose/Caddyfile.tunnel.example.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:${CADDY_TUNNEL_PORT:-8080}:8080"

@@ -681,6 +681,53 @@ describe("vault router", () => {
     expect(rows).toEqual([saved]);
   });
 
+  it("imports a CSV backup, skipping duplicates and rows a login can't use", async () => {
+    const { rows, call } = botSecretDeps();
+    const csv = [
+      "name,url,username,password,note",
+      "Portal,https://portal.example.test,jamie,fake-password-1,Work",
+      "Portal,https://portal.example.test,jamie,fake-password-1,",
+      "Plain,http://plain.example.test,jamie,fake-password-2,",
+      "Mail,https://mail.example.test,glenn,fake-password-3,",
+    ].join("\n");
+    const first = await call("vault/importCsv", { csv });
+    expect(first.status).toBe(200);
+    expect(first.body.json).toEqual({
+      imported: 2,
+      skipped: [
+        { row: 3, reason: "duplicate" },
+        { row: 4, reason: "invalid-site" },
+      ],
+      truncated: false,
+    });
+    expect(rows.map((row) => row.name)).toEqual(["portal", "mail"]);
+    expect(first.text).not.toContain("fake-password");
+
+    // The same file again finds both logins by site and username.
+    const again = await call("vault/importCsv", { csv });
+    expect(again.body.json).toMatchObject({ imported: 0 });
+    expect((again.body.json as { skipped: unknown[] }).skipped).toContainEqual({
+      row: 2,
+      reason: "duplicate",
+    });
+    expect(rows).toHaveLength(2);
+
+    const listed = await call("vault/list", {});
+    expect(listed.body.json).toEqual([
+      expect.objectContaining({ origin: "https://mail.example.test", title: "Mail" }),
+      expect.objectContaining({ origin: "https://portal.example.test", title: "Portal" }),
+    ]);
+    expect(listed.text).not.toContain("fake-password");
+  });
+
+  it("maps a backup with no site or password column to a bad request", async () => {
+    const { rows, call } = botSecretDeps();
+    const result = await call("vault/importCsv", { csv: "name,note\nx,y" });
+    expect(result.status).toBe(400);
+    expect(result.text).toContain("URL column and a password column");
+    expect(rows).toEqual([]);
+  });
+
   it("refuses to save into a Space's own vault the Space no longer uses", async () => {
     const { rows, call } = botSecretDeps();
     const refused = await call("vault/put", { scope: "space", destination, value: FAKE_VALUE });

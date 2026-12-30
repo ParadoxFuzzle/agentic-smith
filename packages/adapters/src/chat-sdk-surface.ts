@@ -16,7 +16,7 @@ import type {
 } from "@agentic-smith/adapter-kit";
 import { getLogger } from "@agentic-smith/logging";
 import { createMemoryState } from "@chat-adapter/state-memory";
-import type { Adapter, Message, PostableMarkdown, Root, Thread } from "chat";
+import type { Adapter, Message, PostableMarkdown, Root, SlashCommandEvent, Thread } from "chat";
 import { Chat, isLinkNode, paragraph, parseMarkdown, root, text, toPlainText, walkAst } from "chat";
 import { getLarkTextParts } from "./lark/text-parts.js";
 
@@ -74,6 +74,13 @@ export interface MessagingPlatform {
   capabilities: MessagingCapabilities;
   adapter: Adapter;
   /**
+   * Hold the platform's long-lived inbound connection (Discord's Gateway
+   * websocket) open until the signal aborts. The surface starts it once the
+   * Chat instance is initialized and aborts it on shutdown. Platforms whose
+   * inbound is webhook-only leave it undefined.
+   */
+  startGateway?: (signal: AbortSignal) => Promise<void>;
+  /**
    * The adapter's own thread-id prefix when it differs from `provider`, so
    * one adapter type can mount more than once (one Telegram bot per space:
    * "telegram-work"). Agentic Smith only ever sees `provider`-prefixed thread ids;
@@ -114,7 +121,7 @@ export interface MessagingPlatform {
    * channel posts, which are not group conversations). Omitted by platforms
    * that take every group message.
    */
-  acceptsGroup?: (raw: unknown) => boolean;
+  acceptsGroup?: (raw: unknown, context: { threadId: string }) => boolean;
   /**
    * Rewrites the adapter's native thread id for Agentic Smith thread identity when
    * the SDK's granularity differs from the platform's conversations: Telegram
@@ -157,6 +164,8 @@ export class ChatSdkMessagingSurface implements MessagingSurface {
   private readonly byProvider = new Map<string, MountedPlatform>();
   private sink: ((event: MessagingInboundEvent) => Promise<void>) | undefined;
   private initialized: Promise<void> | undefined;
+  private gatewayAbort: AbortController | undefined;
+  private gatewayTasks: Promise<void>[] = [];
 
   constructor(platforms: MessagingPlatform[], options: { userName?: string } = {}) {
     if (platforms.length === 0) throw new Error("ChatSdkMessagingSurface needs >=1 platform");
@@ -226,6 +235,9 @@ export class ChatSdkMessagingSurface implements MessagingSurface {
       chat.onNewMention(deliver);
       chat.onSubscribedMessage(deliver);
       chat.onNewMessage(/(?:)/, deliver);
+      // Slash commands bypass the message pipeline entirely; without a handler
+      // here Discord's deferred interaction expires with no answer.
+      chat.onSlashCommand((event) => this.handleSlashCommand(mounted, event));
     }
   }
 
@@ -367,6 +379,7 @@ export class ChatSdkMessagingSurface implements MessagingSurface {
    */
   async initialize(): Promise<void> {
     await this.ensureInitialized();
+    this.startGateways();
   }
 
   /**
@@ -377,6 +390,7 @@ export class ChatSdkMessagingSurface implements MessagingSurface {
     const pending = this.initialized;
     this.initialized = undefined;
     if (pending) await pending.catch(() => undefined);
+    await this.stopGateways();
     await this.stopPollingAdapters();
     await this.shutdownChats();
   }
@@ -406,6 +420,39 @@ export class ChatSdkMessagingSurface implements MessagingSurface {
     return this.initialized;
   }
 
+  /**
+   * Open each platform's long-lived inbound connection once. Webhook-only
+   * deployments never reach here because their platforms declare no gateway.
+   */
+  private startGateways(): void {
+    if (this.gatewayAbort) return;
+    const connected = [...this.byProvider.values()].filter(({ platform }) => platform.startGateway);
+    if (connected.length === 0) return;
+    const abort = new AbortController();
+    this.gatewayAbort = abort;
+    this.gatewayTasks = connected.map(({ platform }) =>
+      platform.startGateway!(abort.signal).catch((error: unknown) => {
+        // A platform that gives up leaves the others running; shutdown already
+        // swallowed this promise, so only log it when it was not an abort.
+        if (!abort.signal.aborted) {
+          getLogger().error(`${platform.provider} gateway stopped`, {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }),
+    );
+  }
+
+  private async stopGateways(): Promise<void> {
+    const abort = this.gatewayAbort;
+    if (!abort) return;
+    this.gatewayAbort = undefined;
+    const tasks = this.gatewayTasks;
+    this.gatewayTasks = [];
+    abort.abort();
+    await Promise.allSettled(tasks);
+  }
+
   private async stopPollingAdapters(): Promise<void> {
     for (const { platform } of this.byProvider.values()) {
       const adapter = platform.adapter as { stopPolling?: () => Promise<void> };
@@ -417,6 +464,47 @@ export class ChatSdkMessagingSurface implements MessagingSurface {
     for (const { chat } of this.byProvider.values()) {
       // Best-effort: also resets Chat's cached init failure.
       await (chat as { shutdown?: () => Promise<void> }).shutdown?.().catch(() => undefined);
+    }
+  }
+
+  /**
+   * Complete a deferred slash command, then feed it to the same inbound sink as
+   * any other message. The adapter defers the interaction before dispatching, so
+   * the acknowledgement has to go out through the channel (which the Discord
+   * adapter routes to the interaction webhook while its context is active).
+   */
+  private async handleSlashCommand(
+    mounted: MountedPlatform,
+    event: SlashCommandEvent,
+  ): Promise<void> {
+    const gateway = mounted.platform.adapter as unknown as {
+      encodeThreadId?: (thread: {
+        guildId: string;
+        channelId: string;
+        threadId?: string;
+      }) => string;
+    };
+    const encode = gateway.encodeThreadId
+      ? gateway.encodeThreadId.bind(mounted.platform.adapter)
+      : (thread: { guildId: string; channelId: string; threadId?: string }) =>
+          `discord:${thread.guildId}:${thread.channelId}${thread.threadId ? `:${thread.threadId}` : ""}`;
+    const inbound = slashCommandInbound(mounted.platform.provider, event, encode);
+    if (!inbound) return;
+    try {
+      // Completes the deferred interaction. Best-effort: if the host has no
+      // interaction context, the agent's answer still goes out normally.
+      await event.channel.post("On it — the answer follows here.");
+    } catch {
+      // Discord expires the deferred reply on its own; never block the run.
+    }
+    try {
+      await this.sink?.(inbound);
+    } catch (error) {
+      getLogger().error("slash command inbound failed", {
+        command: event.command,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
     }
   }
 
@@ -486,7 +574,7 @@ export class ChatSdkMessagingSurface implements MessagingSurface {
     if (message.author.isMe || message.author.isSystem) return null;
     const { platform } = mounted;
     if (!isDirect && !platform.capabilities.groups) return null;
-    if (!isDirect && platform.acceptsGroup?.(message.raw) === false) return null;
+    if (!isDirect && platform.acceptsGroup?.(message.raw, { threadId }) === false) return null;
     const fromLabel = message.author.fullName || message.author.userName || null;
     const transport = platform.transport?.(message.raw) ?? null;
     const attachments = inboundAttachments(message);
@@ -630,6 +718,52 @@ function renderLinks(formatted: Message["formatted"]): {
     return text(`${label} (${node.url})`);
   });
   return { ast, addedTarget };
+}
+
+/**
+ * Slash commands never see a platform message: the interaction carries the
+ * command name, its text, and the channel it ran in. This maps that onto the
+ * surface's inbound contract so commands and chat share one path to the agent.
+ */
+export function slashCommandInbound(
+  provider: string,
+  event: {
+    command: string;
+    text: string;
+    user: { userId: string; userName?: string; fullName?: string };
+    raw: unknown;
+  },
+  encodeThreadId: (thread: { guildId: string; channelId: string; threadId?: string }) => string,
+): MessagingInboundMessage | null {
+  const raw = (event.raw ?? {}) as {
+    id?: string;
+    guild_id?: string;
+    channel_id?: string;
+    channel?: { id?: string; type?: number; parent_id?: string };
+  };
+  const channelId = raw.channel_id ?? raw.channel?.id;
+  if (!channelId) return null;
+  // Thread channels (public 11, private 12) encode the parent plus the thread.
+  const inThread = raw.channel?.type === 11 || raw.channel?.type === 12;
+  const threadChannelId = inThread ? channelId : undefined;
+  const parentId = inThread ? (raw.channel?.parent_id ?? channelId) : channelId;
+  return {
+    type: "message",
+    provider,
+    handle: raw.id ?? `${event.command}:${Date.now()}`,
+    threadId: encodeThreadId({
+      guildId: raw.guild_id ?? "@me",
+      channelId: parentId,
+      ...(threadChannelId ? { threadId: threadChannelId } : {}),
+    }),
+    isDirect: !raw.guild_id,
+    from: event.user.userId,
+    fromLabel: event.user.fullName || event.user.userName || null,
+    channelName: null,
+    participants: [],
+    content: `/${event.command}${event.text ? ` ${event.text}` : ""}`,
+    mediaUrl: null,
+  };
 }
 
 export function providerOfThreadId(threadId: string): string {

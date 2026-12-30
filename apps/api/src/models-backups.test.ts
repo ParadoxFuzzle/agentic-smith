@@ -515,6 +515,28 @@ describe("role-based model settings API", () => {
     expect(entries.some((entry) => entry.id === visionModel.id)).toBe(true);
     expect(entries.some((entry) => entry.images === false)).toBe(false);
   });
+  it("offers an enabled embedding model only for the embedding purpose", async () => {
+    const { call } = setup({
+      compatible: { enabledModelIds: ["chat-one", "nomic-embed-text"], defaultModel: "chat-one" },
+    });
+    const embedding = await call("models/forRole", { role: "embedding" });
+    const entries: Array<{ id: string }> = (await embedding.response.json()).json;
+    expect(entries).toContainEqual(expect.objectContaining({ id: "nomic-embed-text" }));
+    expect(entries.some((entry) => entry.id === "chat-one")).toBe(false);
+    const main = await call("models/forRole", { role: "main" });
+    expect((await main.response.json()).json).not.toContainEqual(
+      expect.objectContaining({ id: "nomic-embed-text" }),
+    );
+    const saved = await call("models/setRole", {
+      role: "embedding",
+      primary: {
+        provider: "openai-compatible",
+        modelId: "nomic-embed-text",
+        credentialId: "credential-one",
+      },
+    });
+    expect(saved.response.status).toBe(200);
+  });
   it("accepts a decision model pinned to the provider's only connection", async () => {
     const { call } = setup();
     const primary = {

@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { markdownLinkSite } from "./link-site";
 import {
   closeUnterminatedFence,
   inlineMarkdownImageSrc,
@@ -9,7 +10,6 @@ import {
   markdownLinkDisplayParts,
   markdownLinkNeedsPrompt,
   markdownLinkRequiresConfirmation,
-  markdownLinkSite,
   markdownMentionId,
   plainTextLinkParts,
   sanitizeMarkdownImageUrl,

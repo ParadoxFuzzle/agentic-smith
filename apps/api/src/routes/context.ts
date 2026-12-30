@@ -15,6 +15,7 @@ import {
   listAvailablePiCatalog,
   McpOAuthBroker,
   modelCredentialAuthKindsForSpace,
+  modelCredentialDto,
   offeredCatalog,
   providerCatalogCache,
   providerLiveCatalogsForSpace,
@@ -33,6 +34,7 @@ import type {
 import {
   appContract,
   canonicalPiProviderId,
+  isEmbeddingModelId,
   modelSupportsRole,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@agentic-smith/contracts";
@@ -254,17 +256,76 @@ export function createRouterContext(deps: RouterDeps) {
       return view;
     }
   };
+  /** Embedding endpoints a connection enabled, including ones the chat catalog hides. */
+  const embeddingCatalog = async (actor: Actor): Promise<ModelCatalogEntry[]> => {
+    const credentials = await deps.prisma.userModelCredential.findMany({
+      where: { userId: actor.userId },
+      include: { userPreferences: { where: { userId: actor.userId } } },
+    });
+    const secrets = credentials.length
+      ? await deps.prisma.secret.findMany({
+          where: {
+            id: { in: credentials.map((credential) => credential.secretId) },
+            userId: actor.userId,
+            spaceId: null,
+          },
+          select: { id: true, ciphertext: true },
+        })
+      : [];
+    const ciphertextById = new Map(secrets.map((secret) => [secret.id, secret.ciphertext]));
+    const entries = new Map<string, ModelCatalogEntry>();
+    for (const credential of credentials) {
+      const ciphertext = ciphertextById.get(credential.secretId);
+      if (!ciphertext) continue;
+      let plaintext: string;
+      try {
+        plaintext = await deps.secrets.load(ciphertext, credential.secretId);
+      } catch {
+        continue;
+      }
+      const dto = modelCredentialDto(
+        {
+          ...credential,
+          defaultModel: credential.userPreferences?.[0]?.modelId ?? null,
+          thinkingLevel: null,
+        },
+        plaintext,
+      );
+      for (const raw of dto.enabledModelIds ?? []) {
+        const modelId = raw.trim();
+        if (!modelId || !isEmbeddingModelId(modelId)) continue;
+        const key = `${credential.provider}::${modelId}`;
+        if (entries.has(key)) continue;
+        entries.set(key, {
+          provider: credential.provider,
+          providerName: credential.label,
+          id: modelId,
+          label: modelId,
+          billing: "",
+          credentialIds: [credential.id],
+        });
+      }
+    }
+    return [...entries.values()];
+  };
   const modelRoleCatalog = async (actor: Actor, role: ModelRole): Promise<ModelCatalogEntry[]> => {
-    const catalog = await chatCatalog(actor);
+    const [catalog, embeddings] = await Promise.all([
+      chatCatalog(actor),
+      role === "embedding" ? embeddingCatalog(actor) : Promise.resolve([]),
+    ]);
     const decisions = role === "approval" ? decisionModelCatalog() : [];
     const managedProviders = new Set(
       catalog.filter((entry) => "managed" in entry && entry.managed).map((entry) => entry.provider),
+    );
+    const listed = new Set(
+      [...catalog, ...decisions].map((entry) => `${entry.provider}::${entry.id}`),
     );
     return withServingConnections(
       actor,
       [
         ...catalog,
         ...decisions.map((entry) => ({ ...entry, managed: managedProviders.has(entry.provider) })),
+        ...embeddings.filter((entry) => !listed.has(`${entry.provider}::${entry.id}`)),
       ].filter((entry) => modelSupportsRole(entry, role)),
     );
   };
@@ -344,6 +405,7 @@ export function createRouterContext(deps: RouterDeps) {
       if (
         !credential &&
         (role === "computer" ||
+          role === "embedding" ||
           choice.credentialId ||
           !(entry && "managed" in entry && entry.managed))
       )

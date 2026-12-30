@@ -9,7 +9,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Provider rows end with their "Connect" action; models show their name alone. */
-const optionName = (entry: Element) => entry.textContent?.replace(/(Connect|Default)$/, "");
+const optionName = (entry: Element) =>
+  entry.textContent?.replace(/(Connect|Default|Needs credits)$/, "");
 const api = vi.hoisted(() => ({ role: vi.fn(), forRole: vi.fn(), setRole: vi.fn() }));
 vi.mock("../lib/localized-provider-hint", () => ({
   providerDisplayName: (provider: string, name: string, auth?: string) =>
@@ -147,6 +148,20 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 describe("shared role editor", () => {
+  it("warns when the selected model needs OpenRouter credits", async () => {
+    saved = { primary: chat, backups: [] };
+    await render();
+    const hint = container.querySelector('[data-testid="openrouter-credits-hint"]');
+    expect(hint?.textContent).toContain("This model needs OpenRouter credits.");
+    expect(hint?.querySelector("a")?.getAttribute("href")).toBe(
+      "https://openrouter.ai/settings/credits",
+    );
+  });
+  it("leaves the free router unhinted", async () => {
+    saved = { primary: { provider: "openrouter", modelId: "openrouter/free" }, backups: [] };
+    await render();
+    expect(container.querySelector('[data-testid="openrouter-credits-hint"]')).toBeNull();
+  });
   it("selects an approval model through an existing connection and removes it back to the default", async () => {
     await render({ modelRole: "approval", title: "Approval model" });
     expect(container.querySelector('[data-testid="model-role-default"]')?.textContent).toContain(

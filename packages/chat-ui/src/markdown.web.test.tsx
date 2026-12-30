@@ -616,8 +616,14 @@ describe("web external link confirmation", () => {
       view.container.querySelector("a")?.click();
     });
     expect(open).not.toHaveBeenCalled();
+    // The trust label names the registrable domain, loaded when the prompt opens.
+    const trustButton = await vi.waitFor(() => {
+      const button = buttonNamed(document, "Always open example.test");
+      if (!button) throw new Error("Trust button not ready");
+      return button;
+    });
     await act(async () => {
-      buttonNamed(document, "Always open example.test")?.click();
+      trustButton.click();
     });
     // A failed save still opens the link.
     expect(open).toHaveBeenCalledWith(

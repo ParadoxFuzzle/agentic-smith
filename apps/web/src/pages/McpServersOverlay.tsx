@@ -64,11 +64,14 @@ function oauthActionLabel(server: McpServer, pending: boolean): string {
 export function McpServersOverlay({
   onClose,
   editServerId,
+  focusOAuthClient = false,
   stdioEnabled,
 }: {
   onClose: () => void;
   /** Opens with this server's form, as an import's setup checklist does. */
   editServerId?: string;
+  /** Opens Advanced with the OAuth client fields, after a sign-in needed them. */
+  focusOAuthClient?: boolean;
   /** Whether this deployment runs stdio servers. */
   stdioEnabled: boolean;
 }) {
@@ -77,7 +80,7 @@ export function McpServersOverlay({
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<McpServer | null>(null);
   const [draft, setDraft] = useState(() => emptyMcpServerDraft("streamable_http"));
-  const [focusOAuthClient, setFocusOAuthClient] = useState(false);
+  const [focusClientField, setFocusClientField] = useState(false);
   const oauthClientIdInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<ErrorDetails | null>(null);
   const [saving, setSaving] = useState(false);
@@ -135,8 +138,8 @@ export function McpServersOverlay({
     const server = servers.find((item) => item.id === editServerId);
     if (!server) return;
     openedEditServer.current = true;
-    startEditing(server);
-  }, [editServerId, servers]);
+    startEditing(server, focusOAuthClient || needsOAuthClient(server));
+  }, [editServerId, focusOAuthClient, servers]);
 
   useEffect(() => {
     // BroadcastChannel instead of window.opener messaging: provider login
@@ -164,14 +167,14 @@ export function McpServersOverlay({
     setError(null);
     setEditing(server);
     setDraft(mcpServerDraftFor(server, accessOf(server), showOAuthClient));
-    if (showOAuthClient) setFocusOAuthClient(true);
+    if (showOAuthClient) setFocusClientField(true);
   }
 
   useEffect(() => {
-    if (!focusOAuthClient || !draft.advancedOpen) return;
+    if (!focusClientField || !draft.advancedOpen) return;
     oauthClientIdInput.current?.focus();
-    setFocusOAuthClient(false);
-  }, [focusOAuthClient, draft.advancedOpen]);
+    setFocusClientField(false);
+  }, [focusClientField, draft.advancedOpen]);
 
   async function saveServer() {
     if (draft.transport === "stdio" && duplicateEnvNames(draft.envRows).size > 0) return;

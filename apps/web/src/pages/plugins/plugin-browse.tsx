@@ -3,6 +3,7 @@ import { CATALOG_SEARCH_QUERY_MAX_LENGTH, SUBMIT_PLUGIN_URL } from "@agentic-smi
 import {
   CONNECTION_CATALOG_PAGE_SIZE,
   catalogItemKey,
+  filterFirstPartyApps,
   isRecommendedPlugin,
   managedAppFor,
   OTHER_PLUGINS,
@@ -19,7 +20,7 @@ import {
   ROW_SHELL,
 } from "../../components/integrations/plugin-marketplace";
 import type { TileContext } from "./parts";
-import { CatalogTile } from "./parts";
+import { CatalogTile, FirstPartyAppTile } from "./parts";
 import type { CatalogBrowse } from "./use-catalog-browse";
 import { PLUGIN_PAGE_SIZE } from "./use-catalog-browse";
 import type { PluginConnections } from "./use-plugin-connections";
@@ -65,6 +66,7 @@ export function PluginBrowse({
     searching,
     pluginMatches,
   } = browse;
+  const firstPartyMatches = filterFirstPartyApps(browse.query);
   const installedPlugin = (installedSource: string) =>
     pluginInstalls.find((row) => row.source === installedSource);
 
@@ -268,9 +270,18 @@ export function PluginBrowse({
         </div>
       ) : null}
 
+      {!category && firstPartyMatches.length ? (
+        <div className="mb-6 grid grid-cols-2 gap-2" data-testid="first-party-apps">
+          {firstPartyMatches.map((app) => (
+            <FirstPartyAppTile key={app.slug} app={app} connections={state} />
+          ))}
+        </div>
+      ) : null}
+
       {catalogsReady &&
       visible.length === 0 &&
       !showFeatured &&
+      !firstPartyMatches.length &&
       !pluginMatches.length &&
       !brandMatches.length ? (
         <p className="text-muted-foreground/80">

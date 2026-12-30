@@ -3,8 +3,9 @@ import type { ComposerMention, SLASH_ACTIONS, SlashActionId } from "@agentic-smi
 import { mentionChipKey, truncateSlashDescription } from "@agentic-smith/core";
 import { Button } from "@agentic-smith/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ArrowUp, Box, Paperclip, Settings, Square, X } from "lucide-react";
+import { ArrowUp, Box, Minimize2, Paperclip, RotateCcw, Settings, Square, X } from "lucide-react";
 import type { CSSProperties, RefObject } from "react";
+import { IconTooltip } from "../../components/IconTooltip";
 import type { useHoldToTalk } from "../../components/composer/HoldToTalk";
 import { HoldToTalkControls } from "../../components/composer/HoldToTalk";
 import type { PendingAttachment } from "./chat-shared";
@@ -169,7 +170,7 @@ export function SlashPicker({
   );
 }
 
-/** Hold-to-talk, Send, and while a reply runs, Stop. */
+/** Fresh context, Compact, Hold-to-talk, Send, and while a reply runs, Stop. */
 export function ComposerActions({
   actionsRef,
   expanded,
@@ -180,6 +181,8 @@ export function ComposerActions({
   sendDisabled,
   stopDisabled,
   sendColors,
+  onFreshContext,
+  onCompact,
   onSend,
   onStop,
 }: {
@@ -194,6 +197,10 @@ export function ComposerActions({
   stopDisabled: boolean;
   /** The bot's color, as your messages to it wear it; the send button matches them. */
   sendColors?: { background: string; foreground: string };
+  /** Clears this chat's history so the next turn starts from an empty window. */
+  onFreshContext?: () => void;
+  /** Condenses this chat's older history; hidden when the chat cannot compact. */
+  onCompact?: () => void;
   onSend: () => void;
   onStop: () => void;
 }) {
@@ -214,6 +221,34 @@ export function ComposerActions({
         expanded ? "row-start-2" : ""
       }`}
     >
+      {onFreshContext ? (
+        <IconTooltip label={t`Start fresh conversation`}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t`Start fresh conversation`}
+            data-testid="composer-fresh-context"
+            onClick={onFreshContext}
+            className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+          >
+            <RotateCcw size={15} strokeWidth={1.8} aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+      ) : null}
+      {onCompact ? (
+        <IconTooltip label={t`Compact conversation`}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t`Compact conversation`}
+            data-testid="composer-compact"
+            onClick={onCompact}
+            className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+          >
+            <Minimize2 size={15} strokeWidth={1.8} aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+      ) : null}
       {talk.recording?.locked ? (
         <HoldToTalkControls talk={talk} />
       ) : running ? (

@@ -16,7 +16,18 @@ picks the provider and `PI_DEFAULT_MODEL` the model:
 | `anthropic` | `ANTHROPIC_API_KEY` | `claude-sonnet-5` |
 | `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-flash` |
 
+Set `AGENTIC_SMITH_REQUIRE_OWN_MODEL=true` on the API and worker for a BYOK-only deployment. The
+deployment model is then unavailable to app accounts: onboarding asks each new account to connect a
+model, and a chat or run without a connection is refused instead of spending the operator's key.
+This is the safer default for a public, multi-tenant install; billing credits, when enabled, still
+sell funded models separately. Remove the setting to let the deployment model cover accounts again.
+
 Pick a vision-capable model so screenshot computer tools stay available.
+
+Set `PI_FALLBACK_MODEL` to a paid model to keep runs going when the primary is rate-limited, for
+example a free OpenRouter model hitting its free-tier limits. It runs on `PI_DEFAULT_PROVIDER`'s
+key unless `PI_FALLBACK_PROVIDER` names another provider with its own key. A member's own backups
+still run first; the deployment backup fills in for a run that has none.
 
 A provider that authenticates from the host needs no key: for Amazon Bedrock with an ECS task,
 IRSA or EC2 instance role, opt in with `PI_DEFAULT_CREDENTIALS=host` and set

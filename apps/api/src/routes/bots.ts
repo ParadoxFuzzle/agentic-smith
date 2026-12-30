@@ -25,9 +25,16 @@ import type {
   Bot,
   BotSecretMetadata,
   SettingsScope,
+  VaultCsvImportResult,
   VaultPutInput,
 } from "@agentic-smith/contracts";
-import { BotSecretAuth, resolveBotAvatarSet } from "@agentic-smith/contracts";
+import {
+  BotSecretAuth,
+  encodeLoginSecret,
+  parseVaultCsv,
+  resolveBotAvatarSet,
+  VaultCsvError,
+} from "@agentic-smith/contracts";
 import { ACTIVE_RUN_STATUSES, COMPUTER_USING_RUNS, displayName } from "@agentic-smith/core";
 import type { Prisma } from "@agentic-smith/db";
 import {
@@ -169,6 +176,74 @@ async function saveVaultCredential(
   } catch (error) {
     throw mapBotSecretStoreError(error);
   }
+}
+
+/**
+ * Save each login in a password manager's CSV backup. A site and username already in this vault
+ * is left alone, so importing the same backup twice adds nothing; each row still passes the
+ * vault's own limit and destination rules.
+ */
+async function importVaultCsv(
+  deps: Pick<RouterDeps, "prisma" | "secrets">,
+  scope: ReturnType<typeof vaultScope>,
+  csv: string,
+): Promise<VaultCsvImportResult> {
+  let parsed: ReturnType<typeof parseVaultCsv>;
+  try {
+    parsed = parseVaultCsv(csv);
+  } catch (error) {
+    if (error instanceof VaultCsvError) {
+      throw new ORPCError("BAD_REQUEST", { message: error.message });
+    }
+    throw error;
+  }
+  const existing = await listVaultItems(deps.prisma, deps.secrets, scope);
+  const saved = new Set<string>();
+  for (const item of existing) {
+    const auth = BotSecretAuth.safeParse(item.auth);
+    if (!auth.success || auth.data.type !== "login") continue;
+    saved.add(`${item.origin}\u0000${(item.preview?.username ?? "").toLowerCase()}`);
+  }
+  const skipped: VaultCsvImportResult["skipped"] = [...parsed.skipped];
+  let imported = 0;
+  for (const entry of parsed.entries) {
+    const key = `${entry.origin}\u0000${entry.username.toLowerCase()}`;
+    if (saved.has(key)) {
+      skipped.push({ row: entry.row, reason: "duplicate" });
+      continue;
+    }
+    try {
+      const name = await newVaultItemName(deps.prisma, scope, entry.title, "login");
+      await storeBotSecret({
+        prisma: deps.prisma,
+        secretStore: deps.secrets,
+        scope,
+        destination: { name, origin: entry.origin, auth: { type: "login" } },
+        plaintext: encodeLoginSecret({
+          fields: entry.username
+            ? [
+                { label: "Username", value: entry.username, hidden: false },
+                { label: "Password", value: entry.password, hidden: true },
+              ]
+            : [{ label: "Password", value: entry.password, hidden: true }],
+        }),
+        title: entry.title,
+        note: entry.note,
+        createOnly: true,
+      });
+    } catch (error) {
+      const mapped = mapBotSecretInputError(error);
+      const message = mapped instanceof Error ? mapped.message : "";
+      skipped.push({
+        row: entry.row,
+        reason: message.startsWith("Credential limit reached") ? "limit" : "invalid",
+      });
+      continue;
+    }
+    saved.add(key);
+    imported += 1;
+  }
+  return { imported, skipped, truncated: parsed.truncated };
 }
 
 async function vaultItemDto(
@@ -858,6 +933,9 @@ export function botsRoutes(ctx: RouterContext) {
         await forgetBotSecret(deps.prisma, vaultScope(context.actor, input.scope), input.name);
         return { ok: true as const };
       }),
+      importCsv: authed.vault.importCsv.handler(async ({ context, input }) =>
+        importVaultCsv(deps, vaultScope(context.actor, input.scope), input.csv),
+      ),
     },
     botSecrets: {
       list: authed.botSecrets.list.handler(async ({ context, input }) => {

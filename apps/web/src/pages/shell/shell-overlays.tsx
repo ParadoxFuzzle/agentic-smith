@@ -75,6 +75,9 @@ export function AppOverlays({
           activeBotId={activeBotId}
           onClose={() => setOverlay(null)}
           onOpenMcp={() => setOverlay({ kind: "mcp" })}
+          onNeedsOAuthClient={(serverId) =>
+            setOverlay({ kind: "mcp", serverId, oauthClient: true })
+          }
           onOpenTemplates={openTemplates}
         />
       ) : null}
@@ -93,6 +96,7 @@ export function AppOverlays({
       {overlay?.kind === "mcp" ? (
         <McpServersOverlay
           editServerId={overlay.serverId}
+          focusOAuthClient={overlay.oauthClient}
           stdioEnabled={stdioEnabled}
           onClose={() => setOverlay(null)}
         />

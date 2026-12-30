@@ -13,7 +13,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DropdownMenuItem,
   ModelThinkingOptions,
   Spinner,
 } from "@agentic-smith/ui-web";
@@ -132,18 +131,10 @@ export function ModelSettingsOverlay({
   const approvalMode = useQuery(
     queries.autoReview.get.queryOptions({ input: scope === "account" ? { scope } : {} }),
   ).data?.mode;
-  // Screen work runs on the main model unless it cannot read images, so the computer-use
-  // list shows only then, once one is chosen, or when asked for from the main model's menu.
-  const [computerOpened, setComputerOpened] = useState(false);
   const mainRole = useModelRole(me, scope, "main");
-  const computerRole = useModelRole(me, scope, "computer");
   const mainChoice = mainRole?.primary ?? mainRole?.deploymentPrimary ?? null;
-  // The server answers as runs do. A model it could not check may not see, so the list shows.
+  // The server answers as runs do. A model it could not check may not see.
   const mainSeesImages = !mainChoice || mainRole?.seesImages === true;
-  const showComputer =
-    computerOpened ||
-    !mainSeesImages ||
-    Boolean(computerRole?.primary || computerRole?.backups.length);
 
   // A hosted preset shares the compatible provider id with a saved local server.
   const connected = Boolean(
@@ -332,13 +323,6 @@ export function ModelSettingsOverlay({
                 />
               ) : null
             }
-            primaryMenuItems={
-              showComputer ? null : (
-                <DropdownMenuItem onClick={() => setComputerOpened(true)}>
-                  <Trans>Computer-use model…</Trans>
-                </DropdownMenuItem>
-              )
-            }
           />
           {approvalMode === "auto" ? (
             <ModelRoleSettings
@@ -358,26 +342,42 @@ export function ModelSettingsOverlay({
               panel={connectionAt === "approval" ? panelFor(true) : null}
             />
           ) : null}
-          {showComputer ? (
-            <ModelRoleSettings
-              userId={me.userId}
-              spaceId={me.spaceId}
-              scope={scope}
-              credentials={credentials}
-              modelRole="computer"
-              title={t`Computer-use model`}
-              defaultLabel={
-                mainSeesImages ? t`Same as main model` : t`Choose a model that can see the screen`
-              }
-              providers={providers}
-              providerLabel={providerLabel}
-              onConnect={(next, intent) => openConnection(next, intent, null, "computer")}
-              onManage={(id, credentialId) =>
-                openConnection({ id, name: id }, null, credentialId, "computer")
-              }
-              panel={connectionAt === "computer" ? panelFor(true) : null}
-            />
-          ) : null}
+          <ModelRoleSettings
+            userId={me.userId}
+            spaceId={me.spaceId}
+            scope={scope}
+            credentials={credentials}
+            modelRole="computer"
+            title={t`Vision model`}
+            description={t`Used for screen work and images when the main model cannot see them.`}
+            defaultLabel={
+              mainSeesImages ? t`Same as main model` : t`Choose a model that can see the screen`
+            }
+            providers={providers}
+            providerLabel={providerLabel}
+            onConnect={(next, intent) => openConnection(next, intent, null, "computer")}
+            onManage={(id, credentialId) =>
+              openConnection({ id, name: id }, null, credentialId, "computer")
+            }
+            panel={connectionAt === "computer" ? panelFor(true) : null}
+          />
+          <ModelRoleSettings
+            userId={me.userId}
+            spaceId={me.spaceId}
+            scope={scope}
+            credentials={credentials}
+            modelRole="embedding"
+            title={t`Embedding model`}
+            description={t`Reranks local history search results. Leave empty to search by keywords only.`}
+            defaultLabel={t`Keyword search only`}
+            providers={providers}
+            providerLabel={providerLabel}
+            onConnect={(next, intent) => openConnection(next, intent, null, "embedding")}
+            onManage={(id, credentialId) =>
+              openConnection({ id, name: id }, null, credentialId, "embedding")
+            }
+            panel={connectionAt === "embedding" ? panelFor(true) : null}
+          />
           {scope === "space" ? null : (
             <ProvidersSection
               credentials={credentials}

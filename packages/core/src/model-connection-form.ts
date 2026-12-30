@@ -43,10 +43,25 @@ export type ConnectionFormFields = {
   gatewayId: string;
 };
 
+/** OpenRouter's free router; its free models run without account credit. */
+const OPENROUTER_PROVIDER_ID = "openrouter";
+const OPENROUTER_FREE_MODEL_ID = "openrouter/free";
+
+/** Paid OpenRouter models need account credit; its free router and `:free` variants do not. */
+export function openRouterCreditsRequired(
+  provider: string | null | undefined,
+  modelId: string | null | undefined,
+): boolean {
+  if (provider !== OPENROUTER_PROVIDER_ID) return false;
+  const id = modelId?.trim();
+  return Boolean(id && id !== OPENROUTER_FREE_MODEL_ID && !id.endsWith(":free"));
+}
+
 /**
  * The model a connection form opens on. An OpenAI-compatible connection keeps its own model, so
  * a new one starts empty rather than borrowing another server's. A catalog provider keeps the
  * model on screen while the catalog still lists it, else the connection's, else the default's.
+ * A new OpenRouter connection starts on its free router rather than the paid recommendation.
  */
 export function connectionFormModelId(input: {
   catalog: readonly CatalogModel[];
@@ -57,12 +72,20 @@ export function connectionFormModelId(input: {
 }): string {
   const { catalog, provider, credential, defaults, current } = input;
   if (provider === OPENAI_COMPATIBLE_PROVIDER_ID) return credential?.modelId ?? "";
+  // The paid recommendation asks for credit an account may not have, and OpenRouter refuses
+  // the connect check with a 402, so a new OpenRouter connection offers the free router first.
+  const freeDefault =
+    provider === OPENROUTER_PROVIDER_ID &&
+    catalog.some((entry) => entry.provider === provider && entry.id === OPENROUTER_FREE_MODEL_ID)
+      ? OPENROUTER_FREE_MODEL_ID
+      : null;
   return (
     catalog.find((entry) => entry.provider === provider && entry.id === current)?.id ??
     pickCatalogModelId(
       catalog,
       provider,
       credential?.modelId ??
+        freeDefault ??
         (provider === defaults?.defaultProvider ? defaults.defaultModel : null),
     )
   );

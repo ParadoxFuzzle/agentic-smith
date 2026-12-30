@@ -25,7 +25,7 @@ import {
 } from "@agentic-smith/core";
 import { writeSaved } from "@agentic-smith/core/query";
 import type { GroupAvatarMember } from "@agentic-smith/ui-web";
-import { Button } from "@agentic-smith/ui-web";
+import { Button, toast } from "@agentic-smith/ui-web";
 import { useIsMobile } from "@agentic-smith/ui-web/hooks/use-mobile";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -1173,6 +1173,27 @@ function SpaceShell() {
               onRemoveAttachment={composer.removeAttachment}
               onSend={composer.sendMessage}
               onStop={stopRun}
+              onFreshContext={() => {
+                // The confirmation dialog owns the actual clear and its reset of the transcript.
+                if (inGroup && activeGroup) {
+                  dialogs.setClearTarget({ kind: "group", chat: activeGroup, archive: true });
+                } else if (active) {
+                  dialogs.setClearTarget({ kind: "bot", chat: active, archive: true });
+                }
+              }}
+              onCompact={() => {
+                const request = inGroup
+                  ? rpc.threads.compact({ groupId: groupId! })
+                  : rpc.threads.compact({ botId: active!.id });
+                void request.then(
+                  (result) => {
+                    if (result.queued) toast.success(t`Compacting conversation…`);
+                    else toast.info(t`Nothing to compact yet`);
+                  },
+                  (error: unknown) =>
+                    toast.error(errorText(error, t`Could not compact conversation`)),
+                );
+              }}
               phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
               dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
               artifactTarget={transcriptArtifactTarget}

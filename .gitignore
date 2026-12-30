@@ -12,8 +12,10 @@ test-results
 playwright-report
 *.tsbuildinfo
 .env
-.env.local
-.env.*.local
+.env.*
+# Checked-in templates that must stay tracked.
+!**/.env.example
+!**/.env.images.example
 data
 apps/**/data
 .tmp

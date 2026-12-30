@@ -457,6 +457,20 @@ describe("web origin", () => {
   });
 });
 
+describe("deployment model", () => {
+  it("is taken away when accounts must bring their own", () => {
+    expect(loadEnv({ ...base, OPENROUTER_API_KEY: "or-key" }).deploymentModelConfigured).toBe(true);
+    const own = loadEnv({
+      ...base,
+      OPENROUTER_API_KEY: "or-key",
+      AGENTIC_SMITH_REQUIRE_OWN_MODEL: "true",
+    });
+    expect(own.deploymentModelConfigured).toBe(false);
+    expect(own.deploymentModelKey).toBeUndefined();
+    expect(own.deploymentModelHostCredentials).toBe(false);
+  });
+});
+
 describe("directory provisioning environment", () => {
   it("stays off without a token and keeps a long one", () => {
     expect(loadEnv(base).scimBearerToken).toBeUndefined();

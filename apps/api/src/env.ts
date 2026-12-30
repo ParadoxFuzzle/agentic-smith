@@ -138,6 +138,11 @@ export interface AppEnv {
   slackClientSecret?: string;
   slackBotToken: string | undefined;
   slackSigningSecret: string | undefined;
+  discordBotToken: string | undefined;
+  discordPublicKey: string | undefined;
+  discordApplicationId: string | undefined;
+  /** Open the Discord Gateway socket for ambient messages; false only when disabled. */
+  discordGateway: boolean;
   whatsappAccessToken: string | undefined;
   whatsappPhoneNumberId: string | undefined;
   whatsappAppSecret: string | undefined;
@@ -324,6 +329,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     slackClientSecret: optional(source.SLACK_CLIENT_SECRET),
     slackBotToken: optional(source.SLACK_BOT_TOKEN),
     slackSigningSecret: optional(source.SLACK_SIGNING_SECRET),
+    discordBotToken: optional(source.DISCORD_BOT_TOKEN),
+    discordPublicKey: optional(source.DISCORD_PUBLIC_KEY),
+    discordApplicationId: optional(source.DISCORD_APPLICATION_ID),
+    discordGateway: source.DISCORD_GATEWAY?.trim().toLowerCase() !== "false",
     whatsappAccessToken: optional(source.WHATSAPP_ACCESS_TOKEN),
     whatsappPhoneNumberId: optional(source.WHATSAPP_PHONE_NUMBER_ID),
     whatsappAppSecret: optional(source.WHATSAPP_APP_SECRET),

@@ -110,6 +110,33 @@ it("searches role models and providers together, including provider names and mo
   expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "café-model" }));
 });
 
+it("marks a paid OpenRouter model as needing credits", async () => {
+  await act(async () =>
+    root.render(
+      <RoleModelPicker
+        trigger={<button type="button">Choose</button>}
+        label="Choose"
+        options={[
+          {
+            id: "anthropic/claude-haiku-5.5",
+            label: "Claude Haiku",
+            provider: "openrouter",
+            providerName: "OpenRouter",
+            billing: "API key",
+          },
+        ]}
+        providers={[]}
+        onPick={() => {}}
+        onConnect={() => {}}
+      />,
+    ),
+  );
+  await click("Choose");
+  expect(document.querySelector('[data-testid="openrouter-credits-badge"]')?.textContent).toBe(
+    "Needs credits",
+  );
+});
+
 it("searches Onboarding's discovered models and keeps manual model entry available", async () => {
   const onChange = vi.fn();
   await act(async () =>

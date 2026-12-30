@@ -29,7 +29,10 @@ import {
   RenameBotSectionDialog,
 } from "./dialogs";
 
-type ChatTarget = { kind: "bot"; chat: Bot } | { kind: "group"; chat: Group };
+type ChatTarget = ({ kind: "bot"; chat: Bot } | { kind: "group"; chat: Group }) & {
+  /** Save the transcript to the chat's files before clearing it. */
+  archive?: boolean;
+};
 type SectionTarget = { section: BotSection; spaceId: string };
 
 /** Which of the shell's dialogs and menus are open, and on what. */
@@ -369,13 +372,15 @@ export function ShellDialogs({
       {clearTarget ? (
         <ClearConversationDialog
           bot={clearTarget.chat}
+          archive={clearTarget.archive}
           onCancel={() => setClearTarget(null)}
           onConfirm={async () => {
-            await rpc.threads.clear(
-              clearTarget.kind === "bot"
+            await rpc.threads.clear({
+              ...(clearTarget.kind === "bot"
                 ? { botId: clearTarget.chat.id }
-                : { groupId: clearTarget.chat.id },
-            );
+                : { groupId: clearTarget.chat.id }),
+              ...(clearTarget.archive ? { archive: true } : {}),
+            });
             if (
               (clearTarget.kind === "bot" && activeId === clearTarget.chat.id) ||
               (clearTarget.kind === "group" && activeGroupId === clearTarget.chat.id)

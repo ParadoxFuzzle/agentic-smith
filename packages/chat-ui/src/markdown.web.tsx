@@ -44,7 +44,6 @@ import {
   linkLabel,
   markdownLinkDisplayParts,
   markdownLinkNeedsPrompt,
-  markdownLinkSite,
   markdownMentionId,
   markdownPageId,
   markRemoteImageLoaded,
@@ -251,10 +250,35 @@ function openExternalLink(url: string) {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
+/** The registrable domain for the prompt's trust button, loaded only when the prompt opens. */
+function useMarkdownLinkSite(url: string, enabled: boolean) {
+  const [loaded, setLoaded] = useState<{ url: string; site: string | undefined }>();
+  useEffect(() => {
+    if (!enabled) {
+      setLoaded(undefined);
+      return;
+    }
+    let cancelled = false;
+    void import("./link-site").then(
+      (module) => {
+        if (!cancelled) setLoaded({ url, site: module.markdownLinkSite(url) });
+      },
+      () => {
+        if (!cancelled) setLoaded({ url, site: undefined });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, url]);
+  // A new link never shows the previous link's site while its own label loads.
+  return enabled && loaded?.url === url ? loaded.site : undefined;
+}
+
 function ExternalLinkAlert({ url, onDismiss }: { url: string; onDismiss: () => void }) {
   const copy = useMarkdownLinkCopy();
   const { trust } = useMarkdownLinkTrust();
-  const site = trust ? markdownLinkSite(url) : undefined;
+  const site = useMarkdownLinkSite(url, Boolean(trust));
   return (
     <AlertDialog
       open

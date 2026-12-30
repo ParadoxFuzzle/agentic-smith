@@ -6,6 +6,7 @@ import {
   connectionFormFields,
   connectionFormModelId,
   modelConnectRequest,
+  openRouterCreditsRequired,
 } from "./model-connection-form.js";
 
 const catalog = [
@@ -95,6 +96,67 @@ describe("connectionFormModelId", () => {
         current: "typed-model",
       }),
     ).toBe("saved-model");
+  });
+});
+
+describe("connectionFormModelId for OpenRouter", () => {
+  const openrouter = [
+    { provider: "openrouter", id: "anthropic/claude-haiku-5.5", recommended: true },
+    { provider: "openrouter", id: "openrouter/auto" },
+    { provider: "openrouter", id: "openrouter/free" },
+  ];
+
+  it("opens a new connection on the free router instead of the paid recommendation", () => {
+    expect(connectionFormModelId({ catalog: openrouter, provider: "openrouter" })).toBe(
+      "openrouter/free",
+    );
+    expect(
+      connectionFormModelId({
+        catalog: openrouter,
+        provider: "openrouter",
+        defaults: { defaultProvider: "openrouter", defaultModel: "openrouter/auto" },
+      }),
+    ).toBe("openrouter/free");
+  });
+
+  it("keeps a saved connection's model and the model already on screen", () => {
+    expect(
+      connectionFormModelId({
+        catalog: openrouter,
+        provider: "openrouter",
+        credential: credential({ provider: "openrouter", modelId: "anthropic/claude-haiku-5.5" }),
+      }),
+    ).toBe("anthropic/claude-haiku-5.5");
+    expect(
+      connectionFormModelId({
+        catalog: openrouter,
+        provider: "openrouter",
+        current: "openrouter/auto",
+      }),
+    ).toBe("openrouter/auto");
+  });
+
+  it("falls back to the provider default when the catalog has no free router", () => {
+    expect(
+      connectionFormModelId({
+        catalog: openrouter.filter((entry) => entry.id !== "openrouter/free"),
+        provider: "openrouter",
+        defaults: { defaultProvider: "openrouter", defaultModel: "openrouter/auto" },
+      }),
+    ).toBe("openrouter/auto");
+  });
+});
+
+describe("openRouterCreditsRequired", () => {
+  it("flags paid OpenRouter models and leaves its free routes alone", () => {
+    expect(openRouterCreditsRequired("openrouter", "anthropic/claude-haiku-5.5")).toBe(true);
+    expect(openRouterCreditsRequired("openrouter", "openrouter/auto")).toBe(true);
+    expect(openRouterCreditsRequired("openrouter", "openrouter/free")).toBe(false);
+    expect(openRouterCreditsRequired("openrouter", "inclusionai/ling-3.2-flash:free")).toBe(false);
+    expect(openRouterCreditsRequired("openrouter", " openrouter/free ")).toBe(false);
+    expect(openRouterCreditsRequired("openrouter", "")).toBe(false);
+    expect(openRouterCreditsRequired("anthropic", "claude-haiku-5.5")).toBe(false);
+    expect(openRouterCreditsRequired(undefined, undefined)).toBe(false);
   });
 });
 

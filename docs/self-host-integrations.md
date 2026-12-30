@@ -135,7 +135,7 @@ base URL; Agentic Smith appends `api/search`.
 
 ## Messaging apps
 
-Optional messaging platforms (iMessage through Sendblue or Photon, Slack, WhatsApp, Telegram, Feishu/Lark) mount when their env credentials are set — see `.env.example`. The Lark adapter and official SDK load only when configured. Point a Feishu/Lark bot event subscription at `/api/v1/messaging/webhook/lark` (webhook/HTTP inbound only; do not enable long connection). Personal group linking works on iMessage and Telegram (see the Telegram privacy note below); WhatsApp and Feishu/Lark are direct-only, and Slack channels use workspace installations below. Telegram can run several bots side by side (`TELEGRAM_BOT_TOKEN_<NAME>` plus `TELEGRAM_WEBHOOK_SECRET_TOKEN_<NAME>`), for example one per space, so the same person can chat with a different Agentic Smith bot through each. Photon works the same way: each extra project (`PHOTON_PROJECT_ID_<NAME>` plus `PHOTON_PROJECT_SECRET_<NAME>`, and `PHOTON_WEBHOOK_SECRET_<NAME>` for webhooks) gives the person a different number, mounted as provider `photon-<name>`. Photon receives iMessage over an outbound stream from the API, so it works on a server with no public URL; on Photon's shared lines the person texts first, and group chats are not available.
+Optional messaging platforms (iMessage through Sendblue or Photon, Slack, WhatsApp, Telegram, Feishu/Lark, Discord) mount when their env credentials are set — see `.env.example`. The Lark adapter and official SDK load only when configured. Point a Feishu/Lark bot event subscription at `/api/v1/messaging/webhook/lark` (webhook/HTTP inbound only; do not enable long connection). Personal group linking works on iMessage and Telegram (see the Telegram privacy note below); WhatsApp and Feishu/Lark are direct-only, and Slack channels use workspace installations below. Telegram can run several bots side by side (`TELEGRAM_BOT_TOKEN_<NAME>` plus `TELEGRAM_WEBHOOK_SECRET_TOKEN_<NAME>`), for example one per space, so the same person can chat with a different Agentic Smith bot through each. Photon works the same way: each extra project (`PHOTON_PROJECT_ID_<NAME>` plus `PHOTON_PROJECT_SECRET_<NAME>`, and `PHOTON_WEBHOOK_SECRET_<NAME>` for webhooks) gives the person a different number, mounted as provider `photon-<name>`. Photon receives iMessage over an outbound stream from the API, so it works on a server with no public URL; on Photon's shared lines the person texts first, and group chats are not available.
 
 Each platform turns on when its full set of credentials is present on the API and worker.
 Webhooks arrive at `/api/v1/messaging/webhook/<provider>`.
@@ -147,7 +147,45 @@ Webhooks arrive at `/api/v1/messaging/webhook/<provider>`.
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET_TOKEN` |
 | iMessage (Photon) | `PHOTON_PROJECT_ID`, `PHOTON_PROJECT_SECRET`; `PHOTON_WEBHOOK_SECRET` to receive by webhook instead of the stream; more projects as `PHOTON_PROJECT_ID_<NAME>` plus `PHOTON_PROJECT_SECRET_<NAME>` |
 | Feishu/Lark | `LARK_APP_ID`, `LARK_APP_SECRET`, `LARK_VERIFICATION_TOKEN`; `LARK_ENCRYPT_KEY` when event encryption is on; `LARK_DOMAIN` (`feishu`, the default, or `lark`) |
+| Discord | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`; optional `DISCORD_GATEWAY` (on unless `false`). Interactions go to `/api/v1/messaging/webhook/discord`, and the API holds Discord's Gateway websocket open for ordinary messages; `DISCORD_GATEWAY=false` makes it webhook-only |
 | Slack | See below |
+
+### Discord through a tunnel
+
+Discord accepts only a public HTTPS endpoint, so a local server needs a tunnel or a public reverse
+proxy in front of the API. A named Cloudflare Tunnel on a subdomain you own keeps the URL stable, and
+a path-scoped ingress rule exposes only the interaction route:
+
+```yaml
+# ~/.cloudflared/config.yml
+tunnel: <TUNNEL_ID>
+credentials-file: /home/<user>/.cloudflared/<TUNNEL_ID>.json
+ingress:
+  - hostname: smith.example.com
+    path: ^/api/v1/messaging/webhook/.*
+    service: http://127.0.0.1:3100
+  - hostname: smith.example.com
+    service: http_status:404
+  - service: http_status:404
+```
+
+Create the tunnel once with `cloudflared tunnel create`, point DNS at it with
+`cloudflared tunnel route dns <name> smith.example.com`, and run it as a service so it survives
+reboots. Then set the app's **Interactions Endpoint URL** to
+`https://smith.example.com/api/v1/messaging/webhook/discord`.
+
+Three things to keep right:
+
+- Discord signs each post with Ed25519 over the exact request body, so a proxy must not rewrite it.
+  Cloudflare passes the body through unchanged.
+- Do not put Cloudflare Access, Bot Fight Mode, or Under Attack Mode in front of this hostname:
+  Discord cannot answer a login or a challenge, and the PING verification fails.
+- `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, and `DISCORD_APPLICATION_ID` must be set before the
+  PING arrives; an unmounted provider answers `404 Unknown provider`.
+
+Widen the ingress `path` only when you add a feature that needs another public callback, such as the
+Slack OAuth redirect at `/api/v1/messaging/install/slack/callback`. Exposing the whole API is
+unnecessary for Discord alone.
 
 Telegram is webhook-only: Telegram sends the secret in `X-Telegram-Bot-Api-Secret-Token`, and the
 worker never long-polls. An extra bot named `<NAME>` (letters and digits) uses the provider

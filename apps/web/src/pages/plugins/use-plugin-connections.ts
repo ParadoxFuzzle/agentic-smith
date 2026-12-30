@@ -4,17 +4,22 @@ import type {
   ConnectionCatalogItem,
   McpSourcePreset,
 } from "@agentic-smith/contracts";
+import type { FirstPartyMcpApp } from "@agentic-smith/core";
 import {
   catalogItemAccounts,
   catalogItemKey,
   connectCatalogItem,
+  FIRST_PARTY_MCP_APPS,
+  firstPartyAppKey,
   isCatalogItemConnected,
+  newClientId,
 } from "@agentic-smith/core";
 import { fetchFresh, writeSaved } from "@agentic-smith/core/query";
 import { useLingui } from "@lingui/react/macro";
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { connectedAppMarks } from "../../lib/connected-apps";
+import { connectMcpOauth, mcpOAuthRedirectUri } from "../../lib/mcp-connect";
 import { optionalCatalogFeedProbe } from "../../lib/optional-catalog-feed";
 import { useSpaceQueries } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
@@ -47,12 +52,15 @@ export function usePluginConnections({
   detailKey,
   closeDetail,
   onConnectedAppsChange,
+  onNeedsOAuthClient,
 }: {
   activeBotId?: string;
   /** The app whose page is open; its tools load while it is. */
   detailKey: { connectorId: string; slug: string } | null;
   closeDetail: () => void;
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
+  /** Opens a server whose provider needs a client registered in its developer portal. */
+  onNeedsOAuthClient?: (serverId: string) => void;
 }) {
   const { t } = useLingui();
   // Only accounts whose label is being edited; the rest follow the saved name.
@@ -157,6 +165,45 @@ export function usePluginConnections({
     void queryClient.invalidateQueries({
       queryKey: queries.connections.tools.key(),
     });
+  }
+
+  function firstPartyServer(app: FirstPartyMcpApp) {
+    return mcpServers.find((server) => server.endpoint === app.endpoint);
+  }
+
+  /** Add a first-party hosted MCP server and sign its account in, as one action. */
+  async function connectFirstPartyApp(app: FirstPartyMcpApp) {
+    setCatalogError(null);
+    setPending(firstPartyAppKey(app.slug));
+    try {
+      const server =
+        firstPartyServer(app) ??
+        (await rpc.mcp.servers.create({
+          slug: `integration-${newClientId().slice(0, 8)}`,
+          name: app.name,
+          transport: "streamable_http",
+          endpoint: app.endpoint,
+        }));
+      if (app.requiresOAuthClient) {
+        setCatalogError(
+          t`${app.name} needs an OAuth client from its developer portal. Add ${mcpOAuthRedirectUri()} as a redirect URL there, then paste its client ID and secret into this server's settings.`,
+        );
+        onNeedsOAuthClient?.(server.id);
+        return;
+      }
+      const result = await connectMcpOauth(server.id);
+      if (result === "cancelled") return;
+      if (activeBotId) {
+        await rpc.mcp.assignments
+          .approve({ botId: activeBotId, serverId: server.id })
+          .catch(() => undefined);
+      }
+      await refresh();
+    } catch (err) {
+      setCatalogError(errorText(err, t`Could not add ${app.name}`));
+    } finally {
+      setPending(null);
+    }
   }
 
   useEffect(() => {
@@ -311,6 +358,9 @@ export function usePluginConnections({
     sources,
     pluginInstalls,
     pluginCatalog,
+    firstPartyApps: FIRST_PARTY_MCP_APPS,
+    firstPartyServer,
+    connectFirstPartyApp,
     assigned,
     catalogFeedEnabled,
     loadError,

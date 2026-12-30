@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type {
   AgentRuntime,
   ArtifactStore,
@@ -19,7 +20,8 @@ import { getLogger } from "@agentic-smith/logging";
 import type { Hono } from "hono";
 import { storeInboundAttachment } from "./artifacts.js";
 import type { AppEnv } from "./env.js";
-import { createMessagingInboundHandler } from "./messaging-inbound.js";
+import { createThreadHistoryCache } from "./messaging-history-cache.js";
+import { createMessagingInboundHandler, THREAD_CONTEXT_MESSAGES } from "./messaging-inbound.js";
 import { createMessagingReceipts } from "./messaging-receipts.js";
 import { mountMessagingWebhookRoutes } from "./messaging-webhook.js";
 import { TeamChatBridge } from "./team-chat-bridge.js";
@@ -72,6 +74,24 @@ export async function startMessagingRuntime({
   let teamChatBridgeInstance: TeamChatBridge | undefined;
   const pendingTeamChatInbound = new PendingTeamChatInbound();
   const receipts = createMessagingReceipts(messaging);
+  // Ambient messages in one thread ask for the same history; Discord pages are
+  // rate-limited, so reuse one answer briefly and share overlapping requests.
+  const threadHistory = createThreadHistoryCache(async (threadId, before) => {
+    const fetch = messaging.fetchThreadHistory?.bind(messaging);
+    if (!fetch) return [];
+    const operationId = `messaging-history:${randomUUID()}`;
+    return fetch(
+      threadId,
+      { before, limit: THREAD_CONTEXT_MESSAGES },
+      {
+        operationId,
+        traceId: operationId,
+        spaceId: "",
+        userId: "",
+        signal: AbortSignal.timeout(1_000),
+      },
+    );
+  });
   const inboundDeps = {
     prisma,
     events,
@@ -90,6 +110,7 @@ export async function startMessagingRuntime({
         { spaceId, userId },
         input,
       ),
+    fetchThreadHistory: threadHistory,
     transcribe: ({ spaceId, userId, audio, mimeType, signal }) =>
       transcribeInboundVoice(
         {

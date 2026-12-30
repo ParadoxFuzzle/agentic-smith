@@ -1,4 +1,4 @@
-import { modelCatalogSearchText } from "@agentic-smith/core";
+import { modelCatalogSearchText, openRouterCreditsRequired } from "@agentic-smith/core";
 import {
   Command,
   CommandEmpty,
@@ -188,6 +188,14 @@ export function RoleModelPicker({
                     }}
                   >
                     <span className="min-w-0 truncate">{option.label}</span>
+                    {openRouterCreditsRequired(option.provider, option.id) ? (
+                      <CommandShortcut
+                        data-testid="openrouter-credits-badge"
+                        className="text-body-sm tracking-normal text-warning"
+                      >
+                        <Trans>Needs credits</Trans>
+                      </CommandShortcut>
+                    ) : null}
                   </CommandItem>
                 ))}
               </CommandGroup>

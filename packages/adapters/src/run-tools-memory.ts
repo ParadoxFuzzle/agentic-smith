@@ -5,9 +5,11 @@ import {
   MEMORY_INDEX_PATH,
 } from "@agentic-smith/contracts";
 import { readHistory, searchHistory } from "@agentic-smith/db";
+import { getLogger } from "@agentic-smith/logging";
 import { sharedMemorySaveError } from "./builtin-tools.js";
 import { redactConnectorPayload } from "./connector-safety.js";
 import { MAX_RECALLED_MEMORIES } from "./history-compaction.js";
+import { rerankHistoryByEmbedding, resolveHistoryEmbeddingModel } from "./history-embeddings.js";
 import { editMemory } from "./memory-tools.js";
 import type { RunContext } from "./run-context.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
@@ -63,7 +65,42 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
   if (name === "search_history") {
     const parsed = HistorySearchInputSchema.safeParse(given);
     if (!parsed.success) return call.finish({ error: argsError(parsed.error) });
-    response = await searchHistory(deps.prisma, scope, parsed.data);
+    const results = await searchHistory(deps.prisma, scope, parsed.data);
+    response = results;
+    if (results.messages.length > 1) {
+      // Never send a secret to an embedding endpoint that the model would not see.
+      const redacted = redactConnectorPayload(results, ctx.secrets) as typeof results | undefined;
+      if (redacted?.messages.length) {
+        try {
+          const model = await resolveHistoryEmbeddingModel(deps, {
+            userId: run.userId,
+            spaceId: run.spaceId,
+          });
+          if (model) {
+            const ranked = await rerankHistoryByEmbedding(
+              model,
+              parsed.data.queries ?? [parsed.data.query ?? ""],
+              redacted,
+            );
+            const order = new Map(
+              ranked.messages.map((message, index) => [message.messageId, index]),
+            );
+            response = {
+              ...results,
+              messages: [...results.messages].sort(
+                (left, right) =>
+                  (order.get(left.messageId) ?? Number.MAX_SAFE_INTEGER) -
+                  (order.get(right.messageId) ?? Number.MAX_SAFE_INTEGER),
+              ),
+            };
+          }
+        } catch (error) {
+          getLogger().warn("history_embedding.unavailable", {
+            "error.message": error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+    }
   } else {
     const parsed = HistoryReadInputSchema.safeParse(given);
     if (!parsed.success) return call.finish({ error: argsError(parsed.error) });

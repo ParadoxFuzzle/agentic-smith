@@ -47,6 +47,10 @@ export type McpServerDraft = {
   envRows: EnvRow[];
 };
 
+/** Google's hosted Workspace MCP servers require a client created in Google Cloud. */
+const googleMcpEndpoint =
+  /^https:\/\/(?:gmailmcp|calendarmcp|drivemcp|docsmcp|sheetsmcp|chatmcp)\.googleapis\.com\//i;
+
 /** How an env value asks Agentic Smith to inject the granted OAuth access token. */
 const oauthEnvReference = "{{oauth.access_token}}";
 
@@ -458,6 +462,17 @@ export function McpServerForm({
                 value={draft.oauthClientId}
                 onChange={(e) => update({ oauthClientId: e.target.value })}
               />
+              {draft.transport !== "stdio" &&
+              !draft.oauthClientId.trim() &&
+              googleMcpEndpoint.test(draft.endpoint) ? (
+                <p className="text-label text-muted-foreground">
+                  <Trans>
+                    Google’s MCP servers need an OAuth client created in Google Cloud. Add{" "}
+                    {mcpOAuthRedirectUri()} as an authorized redirect URI and select “Use this
+                    client for an AI-powered agent”.
+                  </Trans>
+                </p>
+              ) : null}
             </Field>
             <Field>
               <FieldLabel htmlFor="mcp-oauth-client-secret">

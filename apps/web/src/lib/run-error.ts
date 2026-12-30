@@ -90,6 +90,12 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
         message: "The model hit its output limit before finishing its reply.",
         values,
       });
+    case "The model hit its output limit before writing a response.":
+      return i18n._({
+        id: "The model hit its output limit before writing a response.",
+        message: "The model hit its output limit before writing a response.",
+        values,
+      });
     case "This model's context window is too small. Choose another model.":
       return i18n._({
         id: "This model's context window is too small. Choose another model.",

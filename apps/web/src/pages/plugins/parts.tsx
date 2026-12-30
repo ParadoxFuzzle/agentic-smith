@@ -5,7 +5,8 @@ import type {
   PluginMarketplaceEntry,
 } from "@agentic-smith/contracts";
 import { mcpServerConnection } from "@agentic-smith/contracts";
-import { catalogItemKey } from "@agentic-smith/core";
+import type { FirstPartyMcpApp } from "@agentic-smith/core";
+import { catalogItemKey, firstPartyAppKey } from "@agentic-smith/core";
 import { Button, SectionHeading } from "@agentic-smith/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Check, ChevronLeft, CircleAlert, TriangleAlert } from "lucide-react";
@@ -70,6 +71,37 @@ export function ConnectionStatus({ server }: { server: McpServer }) {
       {Icon ? <Icon aria-hidden="true" className="size-3.5 shrink-0" /> : null}
       <span className="truncate">{connectionLabel(state)}</span>
     </span>
+  );
+}
+
+/** A hosted MCP server this deployment offers by name: one click adds and signs it in. */
+export function FirstPartyAppTile({
+  app,
+  connections,
+}: {
+  app: FirstPartyMcpApp;
+  connections: PluginConnections;
+}) {
+  const server = connections.firstPartyServer(app);
+  const connected = server ? mcpServerConnection(server) === "connected" : false;
+  const busy = connections.pending === firstPartyAppKey(app.slug);
+  return (
+    <div data-testid={`first-party-app-${app.slug}`} className={ROW_SHELL}>
+      <ConnectorIcon name={app.name} />
+      <div className="min-w-0 flex-1 text-start">
+        <div className="truncate text-body-lg font-medium text-foreground">{app.name}</div>
+        <div className="truncate text-body-sm text-muted-foreground">{app.description}</div>
+      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={busy || connected}
+        onClick={() => void connections.connectFirstPartyApp(app)}
+      >
+        {connected ? <Trans>Added</Trans> : busy ? <Trans>Adding…</Trans> : <Trans>Add</Trans>}
+      </Button>
+    </div>
   );
 }
 

@@ -1,12 +1,14 @@
 import type { IntegrationCatalogResult } from "@agentic-smith/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@agentic-smith/contracts";
 import { newClientId } from "@agentic-smith/core";
 import { Button, Disclosure, Input } from "@agentic-smith/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
+import type { McpOauthResult } from "../../lib/mcp-connect";
 import { connectMcpOauth } from "../../lib/mcp-connect";
 import { rpc } from "../../lib/rpc";
 import type { ErrorDetails } from "../../lib/user-error";
-import { errorDetails } from "../../lib/user-error";
+import { errorCode, errorDetails } from "../../lib/user-error";
 import { ErrorNotice } from "../ErrorNotice";
 
 /** Personal MCP connections never configure deployment-wide provider credentials. */
@@ -14,11 +16,14 @@ export function IntegrationSetup({
   onDone,
   botId,
   initialQuery,
+  onNeedsOAuthClient,
 }: {
   onDone?: () => void;
   botId?: string;
   /** Searches the public catalog for this once on open. */
   initialQuery?: string;
+  /** Opens the server's settings when its provider cannot register an OAuth client. */
+  onNeedsOAuthClient?: (serverId: string) => void;
 }) {
   const { t } = useLingui();
   const [endpoint, setEndpoint] = useState("");
@@ -82,7 +87,16 @@ export function IntegrationSetup({
           transport: "streamable_http",
           endpoint: url,
         }));
-      const result = await connectMcpOauth(server.id);
+      let result: McpOauthResult;
+      try {
+        result = await connectMcpOauth(server.id);
+      } catch (err) {
+        if (errorCode(err) === MCP_OAUTH_CLIENT_REQUIRED && onNeedsOAuthClient) {
+          onNeedsOAuthClient(server.id);
+          return;
+        }
+        throw err;
+      }
       if (result === "cancelled") return;
       if (botId) await rpc.mcp.assignments.approve({ botId, serverId: server.id });
       setConnected((current) => [...current, url]);

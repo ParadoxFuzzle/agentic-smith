@@ -20,6 +20,7 @@ import {
   Eraser,
   Folder,
   FolderPlus,
+  Minimize2,
   Pencil,
   Pin,
   Trash2,
@@ -42,6 +43,7 @@ export function BotContextMenu({
   onSnooze,
   onEdit,
   onDuplicate,
+  onCompact,
   onClear,
   onArchive,
   onDelete,
@@ -60,6 +62,7 @@ export function BotContextMenu({
   onSnooze: (until: string | null) => void;
   onEdit: () => void;
   onDuplicate: () => void;
+  onCompact: () => void;
   onClear: () => void;
   onArchive: () => void;
   onDelete: () => void;
@@ -159,6 +162,10 @@ export function BotContextMenu({
         {t`Duplicate`}
       </ContextMenuItem>
       <ContextMenuSeparator />
+      <ContextMenuItem onClick={onCompact}>
+        <Minimize2 />
+        {t`Compact conversation`}
+      </ContextMenuItem>
       <ContextMenuItem onClick={onClear}>
         <Eraser />
         {t`Clear conversation`}

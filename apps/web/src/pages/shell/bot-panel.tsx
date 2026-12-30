@@ -79,6 +79,7 @@ export function BotSettings({
   memoryProviderConfigured,
   onSave,
   onExport,
+  onCompact,
   onClear,
   focusModel = 0,
   onOpenConnections,
@@ -114,6 +115,7 @@ export function BotSettings({
     disabledBuiltinTools?: string[];
   }) => Promise<void>;
   onExport: () => Promise<void>;
+  onCompact?: () => void;
   onClear: () => void;
 }) {
   const { t } = useLingui();
@@ -656,6 +658,7 @@ export function BotSettings({
                 setError(null);
                 onExport().catch((err: unknown) => setError(errorText(err)));
               }}
+              onCompact={onCompact}
               onClear={onClear}
             />
           </div>

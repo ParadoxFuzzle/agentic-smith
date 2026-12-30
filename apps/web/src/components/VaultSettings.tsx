@@ -17,17 +17,40 @@ import {
 } from "@agentic-smith/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, FileUp, Plus } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { usePasskeysSupported } from "../lib/passkeys";
 import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
 import { useIdentityConfirmation } from "./ConfirmIdentityDialog";
+import { PasskeySettings } from "./PasskeySettings";
 import { BotEmailAddresses } from "./vault/BotEmailAddresses";
 import { useVaultKindLabels, useVaultSubtitle, VaultTile } from "./vault/kinds";
+import { VaultCsvImport } from "./vault/VaultCsvImport";
 import { VaultItemDetail } from "./vault/VaultItemDetail";
 import type { VaultEditorInitial, VaultEditorResult } from "./vault/VaultItemEditor";
 import { VaultItemEditorPage } from "./vault/VaultItemEditor";
+
+/**
+ * The account's passkeys. They sign in to this account and stay on the person's devices, so
+ * unlike website logins they are never saved in the vault itself.
+ */
+function VaultPasskeys() {
+  const supported = usePasskeysSupported();
+  if (!supported) return null;
+  return (
+    <section data-testid="vault-passkeys" className="space-y-2 border-t border-border pt-4">
+      <p className="text-body-sm text-muted-foreground">
+        <Trans>
+          Sign in to your account with your fingerprint, face, or device PIN. A website's own
+          passkeys stay on your devices and can't be saved in the vault.
+        </Trans>
+      </p>
+      <PasskeySettings />
+    </section>
+  );
+}
 
 export { REVEAL_MS } from "./vault/VaultItemDetail";
 
@@ -58,6 +81,7 @@ export function VaultSettings({
   const [search, setSearch] = useState("");
   const [opened, setOpened] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -185,7 +209,18 @@ export function VaultSettings({
   );
   const openedItem = items?.find((item) => item.name === opened);
 
-  // An item or form takes the list's place in this panel instead of opening a dialog over Settings.
+  // An import, an item or a form takes the list's place in this panel instead of opening a dialog
+  // over Settings.
+  if (importing)
+    return (
+      <section data-testid="vault">
+        <VaultCsvImport
+          scope={scope}
+          onBack={() => setImporting(false)}
+          onImported={() => void refresh()}
+        />
+      </section>
+    );
   if (editing)
     return (
       <section data-testid="vault">
@@ -265,6 +300,18 @@ export function VaultSettings({
             />
           </div>
         ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="rounded-full"
+          data-testid="vault-import"
+          disabled={busy}
+          onClick={() => setImporting(true)}
+        >
+          <FileUp />
+          <Trans>Import</Trans>
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger
             data-testid="vault-new"
@@ -351,6 +398,7 @@ export function VaultSettings({
         </p>
       ) : null}
       {scope === "account" ? <BotEmailAddresses /> : null}
+      {scope === "account" ? <VaultPasskeys /> : null}
       {identityDialog}
     </section>
   );

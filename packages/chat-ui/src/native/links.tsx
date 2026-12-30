@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { createContext, useCallback, useContext } from "react";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import { Alert, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { markdownLinkSite } from "../link-site";
 import {
   LinkFaviconsContext,
   linkFaviconOrigin,
   markdownLinkNeedsPrompt,
-  markdownLinkSite,
   sanitizeMarkdownUrl,
   useLinkFavicon,
 } from "../markdown";

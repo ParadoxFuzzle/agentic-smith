@@ -1,7 +1,6 @@
 /// <reference path="./linkify-it.d.ts" />
 
 import type { MessageBlock } from "@agentic-smith/contracts";
-import { urlSite } from "@agentic-smith/core/egress";
 import LinkifyIt from "linkify-it";
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
@@ -268,22 +267,28 @@ export function markdownLinkRequiresConfirmation(url: string, appOrigin?: string
 }
 
 /**
- * The site "Always open" trusts for a link: its registrable domain, so every subdomain is
- * included, while each tenant of a shared host stays its own site. The server stores the same.
+ * Whether a link shows the external-link prompt: it leaves the app to a site not trusted. A
+ * trusted site covers its subdomains, so the link's host is compared by suffix without looking
+ * up the public suffix list.
  */
-export function markdownLinkSite(url: string): string | undefined {
-  return urlSite(url);
-}
-
-/** Whether a link shows the external-link prompt: it leaves the app to a site not trusted. */
 export function markdownLinkNeedsPrompt(
   url: string,
   appOrigin?: string | null,
   trustedSites: readonly string[] = [],
 ): boolean {
   if (!markdownLinkRequiresConfirmation(url, appOrigin)) return false;
-  const site = markdownLinkSite(url);
-  return !site || !trustedSites.includes(site);
+  if (trustedSites.length === 0) return true;
+  let hostname: string;
+  try {
+    hostname = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    return true;
+  }
+  for (const site of trustedSites) {
+    const trusted = site.toLowerCase();
+    if (hostname === trusted || hostname.endsWith(`.${trusted}`)) return false;
+  }
+  return true;
 }
 
 export type MarkdownLinkDisplayParts = {

@@ -438,6 +438,21 @@ describe("integration page claims", () => {
     expect(rows).toHaveLength(0);
   });
 
+  it.each([
+    ["a bare public suffix as the website", { email: "owner@acme.com", website: "https://com" }],
+    [
+      "a shared-host root as the email domain",
+      { email: "owner@github.io", website: "https://victim.github.io" },
+    ],
+  ])("refuses a claim using %s", async (_name, change) => {
+    const { rows, prisma } = fakePrisma();
+    const response = await routes(prisma).submit({ ...claim, ...change });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { issues: Array<{ field: string }> };
+    expect(body.issues.map((issue) => issue.field)).toEqual(["email"]);
+    expect(rows).toHaveLength(0);
+  });
+
   it("updates the owner's pending claim for the same page", async () => {
     const { rows, prisma } = fakePrisma();
     const { submit } = routes(prisma);

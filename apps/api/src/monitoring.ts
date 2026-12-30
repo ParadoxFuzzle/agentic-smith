@@ -1,10 +1,12 @@
 import { getLogger, monitoringUserId } from "@agentic-smith/logging";
 import { markExpectedFailure } from "@agentic-smith/logging/hono";
 import type { MonitoringConfig } from "@agentic-smith/logging/monitoring";
+import type { Context } from "hono";
 import { Hono } from "hono";
 import type { AppEnv } from "./env.js";
 import { sanitizeNativeEnvelope } from "./native-monitoring.js";
 import { requestBodyLimit } from "./request-body-limit.js";
+import { throttleKey, windowCounter } from "./window-counter.js";
 
 /**
  * Browser error reporting. The web image is shared by every deployment, so the browser learns its
@@ -15,6 +17,10 @@ export const MONITORING_TUNNEL_PATH = "/api/monitoring/tunnel";
 export const MAX_MONITORING_ENVELOPE_BYTES = 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 const FORWARDED_RESPONSE_HEADERS = ["retry-after", "x-sentry-rate-limits"];
+const RATE_WINDOW_MS = 60_000;
+// A crash loop can legitimately send a burst; this still keeps one address from draining the
+// collector's quota or using the API as a high-volume relay.
+export const MONITORING_REPORTS_PER_MINUTE = 120;
 
 export type MonitoringConfigResponse = MonitoringConfig;
 
@@ -45,8 +51,12 @@ export function monitoringRoutes(
   config: AppEnv["browserMonitoring"],
   fetchImpl: typeof fetch = fetch,
   sessionUserId: (request: Request) => Promise<string | undefined> = async () => undefined,
+  clientIp: (c: Context) => string | undefined = () => undefined,
 ) {
   const app = new Hono();
+  const requests = windowCounter(RATE_WINDOW_MS);
+  const withinBudget = (c: Context) =>
+    requests(throttleKey(clientIp(c))) <= MONITORING_REPORTS_PER_MINUTE;
   const target = config ? parseDsn(config.dsn) : undefined;
   if (config && !target) {
     getLogger().warn("Browser error reporting is disabled; SENTRY_BROWSER_DSN is not a valid DSN.");
@@ -68,6 +78,11 @@ export function monitoringRoutes(
 
   app.post(MONITORING_TUNNEL_PATH, requestBodyLimit(MAX_MONITORING_ENVELOPE_BYTES), async (c) => {
     if (!target) return c.notFound();
+    if (!withinBudget(c)) {
+      return c.json({ error: "Too many error reports." }, 429, {
+        "retry-after": String(RATE_WINDOW_MS / 1000),
+      });
+    }
     const envelope = new Uint8Array(await c.req.arrayBuffer());
     // Only envelopes addressed to the configured project are forwarded, so the tunnel is not an
     // open relay to arbitrary collectors.
@@ -82,6 +97,11 @@ export function monitoringRoutes(
       const surface = c.req.param("surface");
       if (!target || !config || (surface !== "mobile" && surface !== "desktop"))
         return c.notFound();
+      if (!withinBudget(c)) {
+        return c.json({ error: "Too many error reports." }, 429, {
+          "retry-after": String(RATE_WINDOW_MS / 1000),
+        });
+      }
       let envelope: Uint8Array;
       try {
         envelope = await sanitizeNativeEnvelope(

@@ -24,6 +24,7 @@ import {
   PluginSubmissionInputSchema,
 } from "@agentic-smith/contracts";
 import { pluginCategory } from "@agentic-smith/core";
+import { hostSite } from "@agentic-smith/core/egress";
 import type { PluginSubmission as PluginSubmissionRow, PrismaClient } from "@agentic-smith/db";
 import { ORPCError } from "@orpc/server";
 import type { Context } from "hono";
@@ -62,8 +63,18 @@ function browseUrl(source: string): string {
 
 /** A claimant who reads mail at the website's domain speaks for the app. */
 function emailMatchesWebsite(email: string, website: string): boolean {
-  const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
-  const host = new URL(website).hostname.toLowerCase().replace(/^www\./, "");
+  const domain = email
+    .slice(email.lastIndexOf("@") + 1)
+    .toLowerCase()
+    .replace(/\.$/, "");
+  const host = new URL(website).hostname
+    .toLowerCase()
+    .replace(/\.$/, "")
+    .replace(/^www\./, "");
+  // Both sides must be under the same registrable site. Otherwise a bare public suffix
+  // (`https://com`) or a shared-host tenant (`github.io` vs `victim.github.io`) could vouch
+  // for a page its owner does not control.
+  if (!host || hostSite(host) !== hostSite(domain)) return false;
   return domain === host || domain.endsWith(`.${host}`) || host.endsWith(`.${domain}`);
 }
 

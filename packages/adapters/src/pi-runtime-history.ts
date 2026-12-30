@@ -1,4 +1,6 @@
 import type { AgentRunRequest, AgentSteeringMessage } from "@agentic-smith/adapter-kit";
+import { squeezeHistory } from "@agentic-smith/core";
+import { getLogger } from "@agentic-smith/logging";
 import type { Context, Message } from "@earendil-works/pi-ai";
 import { neutralizeSpeakerLabels } from "./history-speakers.js";
 
@@ -52,6 +54,7 @@ export function toHistory(
   history: AgentRunRequest["history"],
   prompt: string,
   sourceMessageId?: string | null,
+  runId?: string,
 ): HistoryMessage[] {
   let duplicatePromptIndex = -1;
   for (let index = history.length - 1; index >= 0; index -= 1) {
@@ -68,7 +71,7 @@ export function toHistory(
     duplicatePromptIndex < 0
       ? history
       : history.filter((_, index) => index !== duplicatePromptIndex);
-  return prior.flatMap((m): HistoryMessage[] => {
+  const built = prior.flatMap((m): HistoryMessage[] => {
     const created = m.createdAt ? Date.parse(m.createdAt) : Number.NaN;
     const common = {
       timestamp: Number.isNaN(created) ? 0 : created,
@@ -107,6 +110,59 @@ export function toHistory(
       },
     ];
   });
+  return squeezeLongHistory(built, runId);
+}
+
+const SQUEEZE_AFTER_CHARS = 60_000;
+
+/**
+ * Project a long replayed history deterministically before the model sees it: recent turns
+ * stay verbatim, older prose is extracted, and paths, commands and ids survive as anchors.
+ * Only the model-facing copy changes; stored messages are untouched.
+ */
+function squeezeLongHistory(messages: HistoryMessage[], runId?: string): HistoryMessage[] {
+  const total = messages.reduce((sum, message) => sum + historyText(message).length, 0);
+  if (total < SQUEEZE_AFTER_CHARS) return messages;
+  const turns = messages.map((message) => ({
+    role: message.role === "assistant" ? ("assistant" as const) : ("user" as const),
+    text: historyText(message),
+  }));
+  const { projected, stats } = squeezeHistory(turns, {
+    keepRecentTurns: 8,
+    compressionRatio: 0.35,
+    minTurnsBeforeCompression: 12,
+    minMessageChars: 600,
+  });
+  // One line per squeezed run: the model-facing history is the only thing that changed, so
+  // this is what makes the saving measurable after the fact.
+  getLogger().info("context.squeeze", {
+    runId,
+    turnsTotal: stats.turnsTotal,
+    turnsCompressed: stats.turnsCompressed,
+    turnsDropped: stats.turnsDropped,
+    charsBefore: stats.charsBefore,
+    charsAfter: stats.charsAfter,
+    savingsPct: stats.savingsPct,
+    anchorsKept: stats.anchorsKept,
+  });
+  return projected.flatMap((turn) => {
+    const original = messages[turn.originalIndex];
+    if (!original) return [];
+    return [turn.compressed ? withHistoryText(original, turn.text) : original];
+  });
+}
+
+function historyText(message: HistoryMessage): string {
+  if (typeof message.content === "string") return message.content;
+  return message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+}
+
+function withHistoryText(message: HistoryMessage, text: string): HistoryMessage {
+  if (typeof message.content === "string") {
+    return { ...message, content: text } as HistoryMessage;
+  }
+  const others = message.content.filter((block) => block.type !== "text");
+  return { ...message, content: [{ type: "text", text }, ...others] } as HistoryMessage;
 }
 
 export function isHistoryReply(message: Message | undefined): boolean {

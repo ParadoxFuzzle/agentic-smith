@@ -14,6 +14,7 @@ const vault = vi.hoisted(() => ({
   put: vi.fn(),
   remove: vi.fn(),
   reveal: vi.fn(),
+  importCsv: vi.fn(),
 }));
 // No bot has an email address unless a test gives it one.
 const bots = vi.hoisted(() => ({ emailAddresses: vi.fn(async (): Promise<unknown> => null) }));
@@ -194,6 +195,7 @@ beforeEach(() => {
   vault.put.mockReset().mockResolvedValue(rows[0]);
   vault.remove.mockReset().mockResolvedValue({ ok: true });
   vault.reveal.mockReset();
+  vault.importCsv.mockReset();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -224,6 +226,18 @@ describe("VaultSettings list", () => {
     ]);
     expect(document.body.innerHTML).not.toContain(FAKE_VALUE);
     expect(vault.list.mock.calls[0]?.[0]).toEqual({ scope: "account" });
+  });
+
+  it("opens the CSV import page in place of the list", async () => {
+    await render();
+    await click("vault-import");
+    expect(byTestId("vault-csv-import")).not.toBeNull();
+    expect(byTestId("vault-csv-file")).not.toBeNull();
+    // Nothing is imported until a file is read.
+    expect(byTestId<HTMLButtonElement>("vault-csv-import-run").disabled).toBe(true);
+    await click("vault-back");
+    expect(find("vault-csv-import")).toBeNull();
+    expect(find("vault-card")).not.toBeNull();
   });
 
   it("shows only New until there is something to list", async () => {

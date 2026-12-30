@@ -252,20 +252,30 @@ export async function redeemMessagingLinkCode(
     return null;
   try {
     return await prisma.$transaction(async (tx) => {
-      // Single-use: the delete is the claim; a concurrent redemption loses.
-      const { count } = await tx.messagingLinkCode.deleteMany({ where: { id: row.id } });
-      if (count === 0) return null;
       const existing = await tx.messagingIdentity.findUnique({
         where: { provider_address: { provider: request.provider, address: request.address } },
       });
+      // A code never takes over an address another person linked. The code
+      // also stays unspent, so its issuer can try again in the 10 minutes.
+      if (
+        existing &&
+        existing.userId !== row.userId &&
+        existing.userId !== messagingUserId(request.provider, request.address)
+      )
+        return null;
+      // Single-use: the delete is the claim; a concurrent redemption loses.
+      const { count } = await tx.messagingLinkCode.deleteMany({ where: { id: row.id } });
+      if (count === 0) return null;
       let identityId: string;
       if (existing) {
-        if (existing.userId !== row.userId) return null;
+        // First contact may have auto-provisioned this address's own synthetic
+        // user; the person who signed in now owns the line and their bot takes it.
         await tx.messagingIdentity.update({
           where: { id: existing.id },
           // The identity must follow the bot's space: runs resolve
           // credentials, memory, and approval rules from run.spaceId.
           data: {
+            userId: row.userId,
             botId: row.botId,
             spaceId: row.spaceId,
             dmThreadId: request.dmThreadId,

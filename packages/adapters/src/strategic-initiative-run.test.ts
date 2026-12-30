@@ -4,21 +4,26 @@ import type { RunContext } from "./run-context.js";
 import { createReplyState } from "./run-progress.js";
 import { completeRun, consumeRunEvents } from "./run-turn.js";
 
-async function context() {
+async function context(options: { nextMessageSeq?: number } = {}) {
   const createMany = vi.fn(async () => ({ count: 1 }));
   const append = vi.fn();
   const finalizeRun = vi.fn(async () => ({}));
+  const enqueue = vi.fn(async () => undefined);
   const tx = { usageRecord: { createMany } };
   const deps = {
     prisma: {
       message: { findMany: async () => [] },
       run: { updateMany: async () => ({ count: 1 }) },
       thread: {
-        findUniqueOrThrow: async () => ({ nextMessageSeq: 0, historyCompactedUpToSeq: null }),
+        findUniqueOrThrow: async () => ({
+          nextMessageSeq: options.nextMessageSeq ?? 0,
+          historyCompactedUpToSeq: null,
+        }),
       },
       $transaction: async (fn: (client: typeof tx) => unknown) => fn(tx),
     },
     events: { append, finalizeRun },
+    jobs: { enqueue },
   };
   const run = {
     id: "run-1",
@@ -55,7 +60,7 @@ async function context() {
     settleRunningHelpers: async () => {},
     stopHeartbeatAfterCompletion: () => {},
   } as unknown as RunContext;
-  return { ctx, createMany, append, finalizeRun };
+  return { ctx, createMany, append, finalizeRun, enqueue };
 }
 
 async function* events(...items: AgentRuntimeEvent[]) {
@@ -117,5 +122,28 @@ describe("daily check-in routine execution", () => {
     await expect(
       consumeRunEvents(ctx, events({ type: "takeover", reason: "injected" })),
     ).rejects.toThrow("Daily check-ins cannot start a computer or helper.");
+  });
+});
+
+describe("history compaction scheduling", () => {
+  it("enqueues compaction once enough history ages out under the default strategy", async () => {
+    const { ctx, enqueue } = await context({ nextMessageSeq: 75 });
+
+    await completeRun(ctx);
+
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "history.compact",
+        payload: { threadId: "thread-1", userId: "user-1" },
+      }),
+    );
+  });
+
+  it("waits until the early batch has aged out", async () => {
+    const { ctx, enqueue } = await context({ nextMessageSeq: 74 });
+
+    await completeRun(ctx);
+
+    expect(enqueue).not.toHaveBeenCalled();
   });
 });

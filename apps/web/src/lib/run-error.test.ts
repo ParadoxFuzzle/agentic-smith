@@ -1,5 +1,6 @@
 import {
   MODEL_OUTPUT_CUT_ERROR,
+  MODEL_OUTPUT_LIMIT_ERROR,
   MODEL_REQUEST_LIMIT_ERROR,
   normalizeRunError,
 } from "@agentic-smith/core";
@@ -50,4 +51,18 @@ it("translates the summary of a reply cut off at the output limit", () => {
       "Das Modell hat sein Ausgabelimit erreicht, bevor es die Antwort fertig geschrieben hat.",
     recovery: "model",
   });
+});
+
+it("translates the summary of a model that ran out of output before writing", () => {
+  i18n.load("de", {
+    [MODEL_OUTPUT_LIMIT_ERROR]:
+      "Das Modell hat sein Ausgabelimit erreicht, bevor es eine Antwort geschrieben hat.",
+  });
+  i18n.activate("de");
+  expect(normalizeRunError(MODEL_OUTPUT_LIMIT_ERROR, translateRunError, i18n.locale)).toMatchObject(
+    {
+      summary: "Das Modell hat sein Ausgabelimit erreicht, bevor es eine Antwort geschrieben hat.",
+      recovery: "model",
+    },
+  );
 });

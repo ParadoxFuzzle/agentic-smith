@@ -62,6 +62,11 @@ export function withConnectionName(label: string, connection: string): string {
   return `${label} (${named ? `${named[1]}, ${named[2]}` : connection})`;
 }
 
+/** Model ids that name an embedding endpoint rather than a chat, vision, or decision model. */
+export function isEmbeddingModelId(id: string): boolean {
+  return /(?:^|[-_/:.])(?:embed|embedding|bge|e5|gte|jina|voyage|nomic)(?:[-_/:.]|$)/i.test(id);
+}
+
 /**
  * Models a role can pick, grouped by the connection that runs them: every connection of a
  * provider offers that provider's models, and deployment-managed models need none.
@@ -71,6 +76,8 @@ export function connectedBackupOptions(
   credentials: ModelCredential[],
   /** Screen work needs a model that accepts images, on a connection of the member's own. */
   computerUse = false,
+  /** The embedding purpose is the only one that offers embedding endpoints. */
+  embedding = false,
 ): ConnectedBackupOption[] {
   const connections = new Map<string, ModelCredential[]>();
   for (const credential of credentials) {
@@ -80,6 +87,7 @@ export function connectedBackupOptions(
   const entries = new Map<string, ModelCatalogEntry[]>();
   for (const entry of catalog) {
     if (entry.provider === OPENAI_COMPATIBLE_PROVIDER_ID || entry.placeholder) continue;
+    if (embedding !== isEmbeddingModelId(entry.id)) continue;
     const provider = canonicalPiProviderId(entry.provider);
     entries.set(provider, [...(entries.get(provider) ?? []), entry]);
   }
@@ -115,6 +123,7 @@ export function connectedBackupOptions(
     for (const raw of credential.enabledModelIds ?? [credential.modelId ?? ""]) {
       const modelId = raw.trim();
       if (!modelId || seen.has(modelId)) continue;
+      if (embedding !== isEmbeddingModelId(modelId)) continue;
       if (computerUse && !credential.visionModelIds?.includes(modelId)) continue;
       seen.add(modelId);
       const entry = catalog.find(

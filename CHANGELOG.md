@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Canva's hosted MCP server can be added from **Integrations** in one click, without pasting a server URL. Canva signs in with an OAuth client made in the Canva Developer Portal, so a hosted deployment adds its callback URL there and pastes the client ID and secret into the server's settings; the app says what to add there and opens the server's settings for it. Each person then signs in with their own Canva account, so bots see the designs and brand kits that person can already open.
+
 ### Changed
 
 - Long conversations now compress older prose before dropping it when the model's context budget is exceeded. Recent turns, tool calls and results stay verbatim, exact decisions, file paths and ticket IDs are kept, and histories with signed thinking or a warm cached prefix are left untouched.
@@ -13,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Canva connections use Canva's current MCP endpoint at `api.canva.com/connect/v1/mcp`. The previous one (`mcp.canva.com/mcp`) answered the sign-in with a plain "Internal Server Error", so a Canva connection could never be authorized.
 - Connecting an MCP server whose OAuth asks for many permissions, such as PostHog's, no longer fails with "MCP URL exceeds 2048 characters". The browser sign-in link now has its own, larger limit, while MCP server addresses keep the 2,048-character one.
 
 ## [0.8.0] - 2026-11-04

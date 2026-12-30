@@ -68,6 +68,12 @@ export interface MessagingInboundDeps {
   acknowledge?: MessagingReceipts["acknowledge"];
   storeAttachment?: InboundAttachmentStore;
   /**
+   * Recent messages from a platform thread, oldest first, ending just before
+   * `before`. Ambient replies in a thread the bot joined midway otherwise miss
+   * what was said there; a platform that cannot read history omits this.
+   */
+  fetchThreadHistory?: (threadId: string, before: string) => Promise<MessagingInboundMessage[]>;
+  /**
    * Transcribes inbound audio with the bot owner's voice provider. On null or
    * a throw only the file reference is delivered. `signal` aborts when the
    * budget runs out.
@@ -954,6 +960,7 @@ async function handleChannelEvent(
       // Group runs carry only text; a bare photo would start an empty prompt.
       if (!event.content.trim()) continue;
 
+      await backfillThreadContext(deps, event, thread.id, channel.id);
       const sent = await deps.events.sendUserMessage({
         spaceId: identity.spaceId,
         threadId: thread.id,
@@ -972,6 +979,85 @@ async function handleChannelEvent(
     } catch (error) {
       droppedWhileDeleting(error);
     }
+  }
+}
+
+export const THREAD_CONTEXT_MESSAGES = 20;
+const THREAD_CONTEXT_KNOWN_MESSAGES = 50;
+const THREAD_HISTORY_MARKER = "messaging-history-marker:";
+
+/**
+ * Import the thread's earlier platform messages into the transcript, once per thread. A bot
+ * that starts listening midway through a conversation otherwise answers as if it began with
+ * the message in front of it. The marker message makes this idempotent across restarts, so the
+ * platform is read once rather than on every ambient message. Only threads count: a top-level
+ * channel's whole scrollback is not context for an ambient reply.
+ */
+async function backfillThreadContext(
+  deps: MessagingInboundDeps,
+  event: MessagingInboundMessage,
+  threadId: string,
+  channelId: string,
+): Promise<void> {
+  const fetchHistory = deps.fetchThreadHistory;
+  if (!fetchHistory) return;
+  // Discord threads and forum topics carry a fourth segment; a plain channel does not.
+  if (event.threadId.split(":").length < 4) return;
+  const markerNonce = `${THREAD_HISTORY_MARKER}${threadId}`;
+  try {
+    const marker = await deps.prisma.message.findFirst({
+      where: { threadId, clientNonce: markerNonce },
+      select: { id: true },
+    });
+    if (marker) return;
+    const earlier = await fetchHistory(event.threadId, event.handle);
+    const rows = await deps.prisma.message.findMany({
+      where: { threadId, role: "user" },
+      orderBy: { seq: "desc" },
+      take: THREAD_CONTEXT_KNOWN_MESSAGES,
+      select: { blocks: true },
+    });
+    const known = new Set(
+      rows.flatMap((row) =>
+        ((row.blocks ?? []) as MessageBlock[]).flatMap((block) =>
+          block.kind === "channel_message" ? [block.text.trim()] : [],
+        ),
+      ),
+    );
+    const fresh = earlier
+      .filter((message) => message.content.trim() && !known.has(message.content.trim()))
+      .slice(-THREAD_CONTEXT_MESSAGES);
+    for (const message of fresh) {
+      await createThreadMessage(deps.prisma, {
+        threadId,
+        role: "user",
+        blocks: [
+          {
+            kind: "channel_message",
+            provider: event.provider,
+            channelId,
+            fromAddress: message.from,
+            fromLabel: message.fromLabel?.trim() || message.from,
+            text: message.content.trim(),
+            hop: 0,
+          },
+        ],
+        clientNonce: `messaging-history:${event.provider}:${message.handle}`,
+        markUnread: false,
+      });
+    }
+    await createThreadMessage(deps.prisma, {
+      threadId,
+      role: "system",
+      blocks: [{ kind: "meta", text: "Earlier messages in this thread were imported." }],
+      clientNonce: markerNonce,
+      markUnread: false,
+    });
+  } catch (error) {
+    // Context is a nicety; the message itself still runs without it.
+    getLogger().warn("messaging thread context was not imported", {
+      reason: error instanceof Error ? error.message : String(error),
+    });
   }
 }
 

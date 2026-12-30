@@ -435,6 +435,15 @@ describe("normalizeRunError", () => {
       });
     });
 
+    it("says the model ran out of output before writing, with the model's fix", () => {
+      expect(normalizeRunError(MODEL_OUTPUT_LIMIT_ERROR)).toEqual({
+        summary: MODEL_OUTPUT_LIMIT_ERROR,
+        details: MODEL_OUTPUT_LIMIT_ERROR,
+        kind: "output",
+        recovery: "model",
+      });
+    });
+
     it("treats a request over the plan's token window as too long", () => {
       expect(
         normalizeRunError(
@@ -463,7 +472,6 @@ describe("normalizeRunError", () => {
       '400 {"type":"error","error":{"type":"api_error","message":"Upstream request failed: [api_error] Upstream response was not valid JSON"}}',
       "Codex error: This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request.",
       "Cyber safeguards flagged this message. If this is legitimate security work, you can apply for the Cyber Verification Program: https://support.claude.com/en/articles/<article-id>",
-      MODEL_OUTPUT_LIMIT_ERROR,
       "Upstream error from Example: HttpError: HTTP 400: Tool calls cutoff by max_tokens.",
     ])("calls unusable model output what it is: %s", (details) => {
       expect(classify(details)).toEqual({

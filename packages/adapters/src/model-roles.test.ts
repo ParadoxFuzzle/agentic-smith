@@ -349,3 +349,36 @@ describe("model roles", () => {
     expect(resolved?.credential?.id).toBe("b");
   });
 });
+
+describe("deployment backup model", () => {
+  it("offers the environment's paid backup on the deployment provider", () => {
+    expect(
+      deploymentModelRole("main", {
+        deployment: { provider: "openrouter", model: "openrouter/free" },
+        env: {
+          PI_DEFAULT_PROVIDER: "openrouter",
+          OPENROUTER_API_KEY: "or-key",
+          PI_FALLBACK_MODEL: "anthropic/claude-haiku-5.5",
+        },
+      }),
+    ).toEqual({
+      primary: { provider: "openrouter", modelId: "openrouter/free" },
+      backups: [{ provider: "openrouter", modelId: "anthropic/claude-haiku-5.5" }],
+    });
+  });
+
+  it("does not offer a backup the run has no key for", () => {
+    expect(
+      deploymentModelRole("main", {
+        deployment: { provider: "openrouter", model: "openrouter/free" },
+        env: {
+          PI_DEFAULT_PROVIDER: "openrouter",
+          OPENROUTER_API_KEY: "or-key",
+          PI_FALLBACK_PROVIDER: "anthropic",
+          ANTHROPIC_API_KEY: "sk-ant-key",
+          PI_FALLBACK_MODEL: "claude-haiku-5.5",
+        },
+      }).backups,
+    ).toEqual([]);
+  });
+});

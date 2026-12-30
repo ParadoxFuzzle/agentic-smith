@@ -308,10 +308,13 @@ export function RenameBotSectionDialog({
 
 export function ClearConversationDialog({
   bot,
+  archive = false,
   onCancel,
   onConfirm,
 }: {
   bot: Pick<Bot, "name">;
+  /** Keep the transcript in the chat's files before clearing it. */
+  archive?: boolean;
   onCancel: () => void;
   onConfirm: () => Promise<void>;
 }) {
@@ -322,11 +325,25 @@ export function ClearConversationDialog({
   return (
     <ConfirmDialog
       onCancel={onCancel}
-      title={<Trans>Clear {bot.name}’s conversation?</Trans>}
+      title={
+        archive ? (
+          <Trans>Start a fresh conversation with {bot.name}?</Trans>
+        ) : (
+          <Trans>Clear {bot.name}’s conversation?</Trans>
+        )
+      }
       description={
-        <Trans>
-          This permanently removes every message and stops current work. The chat remains available.
-        </Trans>
+        archive ? (
+          <Trans>
+            The current conversation is saved to this chat’s files, then cleared. Current work
+            stops.
+          </Trans>
+        ) : (
+          <Trans>
+            This permanently removes every message and stops current work. The chat remains
+            available.
+          </Trans>
+        )
       }
       error={error}
       busy={clearing}
@@ -338,7 +355,19 @@ export function ClearConversationDialog({
           setClearing(false);
         });
       }}
-      confirmLabel={clearing ? <Trans>Clearing…</Trans> : <Trans>Clear</Trans>}
+      confirmLabel={
+        clearing ? (
+          archive ? (
+            <Trans>Archiving…</Trans>
+          ) : (
+            <Trans>Clearing…</Trans>
+          )
+        ) : archive ? (
+          <Trans>Start fresh</Trans>
+        ) : (
+          <Trans>Clear</Trans>
+        )
+      }
     />
   );
 }

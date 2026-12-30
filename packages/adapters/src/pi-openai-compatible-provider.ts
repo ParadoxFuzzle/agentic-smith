@@ -593,6 +593,16 @@ export async function probeOpenAiCompatibleModels(
         `Model server redirects are not allowed. ${OPENAI_COMPAT_PROBE_HAND_FILL_HINT}`,
       );
     }
+    if (response.status === 401 || response.status === 403) {
+      await response.body?.cancel().catch(() => undefined);
+      const hasCredentials =
+        Boolean(input.apiKey?.trim()) || Object.keys(input.headers ?? {}).length > 0;
+      throw new Error(
+        hasCredentials
+          ? `Model server rejected the API key (${response.status}). Check the key for this server, then try again.`
+          : `Model server requires an API key (${response.status}). Enter the key for this server, then try again.`,
+      );
+    }
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       throw new Error(

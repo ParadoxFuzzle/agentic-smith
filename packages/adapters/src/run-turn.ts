@@ -1,6 +1,5 @@
 import type { AgentRuntimeEvent } from "@agentic-smith/adapter-kit";
 import {
-  DEFAULT_CONTEXT_STRATEGY,
   historyCompactJob,
   ModelAccountError,
   ModelOutputError,
@@ -33,11 +32,7 @@ import { returnBotMessageOutcome } from "./bot-messages.js";
 import { scheduleComputerSleep } from "./computer-idle.js";
 import { holdComputerExecutionLeaseForTakeover } from "./computer-lifecycle.js";
 import { resolveBotWorkspacePath } from "./computer-support.js";
-import {
-  COMPACTION_BATCH_SIZE,
-  HISTORY_WINDOW_SIZE,
-  shouldEnqueueCompaction,
-} from "./history-compaction.js";
+import { COMPACTION_TRIGGER_SIZE, shouldEnqueueCompaction } from "./history-compaction.js";
 import { connectorStepNames } from "./pi-runtime-tools.js";
 import {
   backOffRoutineAfterAccountError,
@@ -944,13 +939,14 @@ export async function completeRun(ctx: RunContext) {
         historyCompactedUpToSeq: true,
       },
     });
+    // Compaction is not specific to the unbounded "current" strategy: every strategy
+    // reads the compacted summary and semantic recall from this cursor. Gating it on
+    // "current" left the default "retrieval" strategy with no summary or recall at all.
     if (
-      (deps.contextStrategy ?? DEFAULT_CONTEXT_STRATEGY) === "current" &&
       shouldEnqueueCompaction(
         updatedThread.nextMessageSeq,
         updatedThread.historyCompactedUpToSeq,
-        HISTORY_WINDOW_SIZE,
-        COMPACTION_BATCH_SIZE,
+        COMPACTION_TRIGGER_SIZE,
       )
     ) {
       await deps.jobs.enqueue(historyCompactJob(thread.id, run.userId));

@@ -19,6 +19,7 @@ import {
   modelPreflightTestingLabel,
 } from "../../components/ModelConnectionPreflightNotice";
 import { ModelHeadersEditor } from "../../components/ModelHeadersEditor";
+import { OpenRouterCreditsHint } from "../../components/OpenRouterCreditsHint";
 import { CompatibleKeyField } from "../model-settings/compatible-key-field";
 import type { OnboardingModel } from "./use-onboarding-model";
 
@@ -229,6 +230,11 @@ export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId:
                   </SelectGroup>
                 </SelectContent>
               </Select>
+              <OpenRouterCreditsHint
+                provider={selected?.provider}
+                modelId={selected?.id}
+                className="mt-2"
+              />
             </div>
           ) : null}
         </>

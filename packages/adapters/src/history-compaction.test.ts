@@ -16,10 +16,10 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import {
   COMPACTION_BATCH_SIZE,
+  COMPACTION_TRIGGER_SIZE,
   compactHistory,
   formatCompactedSummary,
   formatRecalledMemory,
-  HISTORY_WINDOW_SIZE,
   historyWindowSize,
   MAX_COMPACTED_SUMMARY_CHARS,
   MAX_SUMMARIZE_PROMPT_CHARS,
@@ -35,19 +35,32 @@ import {
 } from "./history-compaction.js";
 
 describe("shouldEnqueueCompaction", () => {
-  it("is false when nothing has aged out of the window yet", () => {
-    expect(shouldEnqueueCompaction(99, null, 50, 50)).toBe(false);
+  it("is false before the early batch has aged out", () => {
+    expect(shouldEnqueueCompaction(COMPACTION_TRIGGER_SIZE - 1, null, COMPACTION_TRIGGER_SIZE)).toBe(
+      false,
+    );
   });
 
-  it("is true once a full batch has aged out beyond the window", () => {
-    expect(shouldEnqueueCompaction(100, null, 50, 50)).toBe(true);
+  it("is true once the early batch has aged out", () => {
+    expect(shouldEnqueueCompaction(COMPACTION_TRIGGER_SIZE, null, COMPACTION_TRIGGER_SIZE)).toBe(
+      true,
+    );
   });
 
   it("accounts for messages already compacted", () => {
-    // A cursor of 50 means seq 0..50 are compacted, so seq 51..150 (100 messages, reached at
-    // nextMessageSeq 151) is the first point a full batch has aged out beyond the window.
-    expect(shouldEnqueueCompaction(150, 50, 50, 50)).toBe(false);
-    expect(shouldEnqueueCompaction(151, 50, 50, 50)).toBe(true);
+    // A cursor of 50 means seq 0..50 are compacted, so the first uncompacted message is 51
+    // and the trigger fires once the trigger size is reached counting from there.
+    const cursor = 50;
+    expect(
+      shouldEnqueueCompaction(cursor + COMPACTION_TRIGGER_SIZE, cursor, COMPACTION_TRIGGER_SIZE),
+    ).toBe(false);
+    expect(
+      shouldEnqueueCompaction(
+        cursor + COMPACTION_TRIGGER_SIZE + 1,
+        cursor,
+        COMPACTION_TRIGGER_SIZE,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -590,6 +603,27 @@ describe("compactHistory", () => {
         historyCompactionRetryAfterSeq: null,
       },
     });
+  });
+
+  it("summarizes only messages outside the 50-message window when it fires early", async () => {
+    const harness = compactionHarness({
+      deploymentModelKey: "openrouter-key",
+      messages: Array.from({ length: 75 }, (_, i) => ({
+        seq: i,
+        role: "user",
+        blocks: [{ kind: "text", text: `message ${i}` }],
+      })),
+      nextMessageSeq: 75,
+    });
+
+    await compactHistory(harness.deps, "thread-1");
+
+    const [request] = harness.runtime.run.mock.calls[0]!;
+    expect(request.prompt).toContain("message 0");
+    expect(request.prompt).toContain("message 24");
+    expect(request.prompt).not.toContain("message 25");
+    expect(harness.thread.historyCompactedUpToSeq).toBe(24);
+    expect(harness.thread.nextMessageSeq - harness.thread.historyCompactedUpToSeq! - 1).toBe(50);
   });
 
   it("keeps compaction summaries private so clearing a shared bot cannot expose stale history", async () => {
@@ -1192,8 +1226,7 @@ describe("compactHistory", () => {
         shouldEnqueueCompaction(
           harness.thread.nextMessageSeq,
           harness.thread.historyCompactedUpToSeq,
-          HISTORY_WINDOW_SIZE,
-          COMPACTION_BATCH_SIZE,
+          COMPACTION_TRIGGER_SIZE,
         )
       ) {
         await compactHistory(harness.deps, "thread-1");

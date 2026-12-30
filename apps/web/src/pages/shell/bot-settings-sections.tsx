@@ -476,9 +476,12 @@ export function ToolsGroup({
 
 export function ExportAndClear({
   onExport,
+  onCompact,
   onClear,
 }: {
   onExport: () => void;
+  /** Summarizes older messages now; absent on screens that do not offer it. */
+  onCompact?: () => void;
   onClear: () => void;
 }) {
   return (
@@ -491,6 +494,15 @@ export function ExportAndClear({
         <Trans>Export</Trans>
         <Download className="size-4 text-muted-foreground" />
       </button>
+      {onCompact ? (
+        <button
+          type="button"
+          className="min-h-12 w-full border-t border-border text-start text-body"
+          onClick={onCompact}
+        >
+          <Trans>Compact conversation</Trans>
+        </button>
+      ) : null}
       <button
         type="button"
         className="min-h-12 w-full border-t border-border text-start text-body text-destructive"

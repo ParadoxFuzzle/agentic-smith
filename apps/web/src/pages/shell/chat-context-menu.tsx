@@ -1,7 +1,10 @@
 import type { Bot, BotSection, Group } from "@agentic-smith/contracts";
 import { chatSnoozed } from "@agentic-smith/core";
+import { toast } from "@agentic-smith/ui-web";
+import { useLingui } from "@lingui/react/macro";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import type { createSpaceRpc } from "../../lib/rpc";
+import { errorText } from "../../lib/user-error";
 import type { ShellDialogsState } from "./shell-dialogs";
 import type { useChatRead } from "./use-chat-read";
 import type { SnoozeChat } from "./use-chat-snooze";
@@ -40,6 +43,7 @@ export function ChatContextMenu({
   openChatSettings: (kind: "bot" | "group", id: string) => void;
   navigate: (path: string) => void;
 }) {
+  const { t } = useLingui();
   const chat = bot ?? group;
   if (!chat) return null;
   const target = bot
@@ -105,6 +109,19 @@ export function ChatContextMenu({
           await refreshBots();
           navigate(bot ? `/app/${copy.id}` : `/app/g/${copy.id}`);
         });
+      }}
+      onCompact={() => {
+        onClose();
+        const request = bot
+          ? rpc.threads.compact({ botId: bot.id })
+          : rpc.threads.compact({ groupId: group!.id });
+        void request.then(
+          (result) => {
+            if (result.queued) toast.success(t`Compacting conversation…`);
+            else toast.info(t`Nothing to compact yet`);
+          },
+          (error: unknown) => toast.error(errorText(error, t`Could not compact conversation`)),
+        );
       }}
       onClear={() => {
         dialogs.setClearTarget(target);

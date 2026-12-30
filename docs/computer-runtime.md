@@ -12,13 +12,19 @@ SandboxProvider workspace <-> AgentHomeStore <-> Agentic Smith-owned DATA_DIR
 
 Pi runs in the Agentic Smith API/worker process. It is not installed in, or executed by, E2B. The built-in tools are ordinary Pi tools, not Claude- or MCP-specific tools, so any model exposed through Pi can call them. Screen operation still requires a model that can accept image tool results and reason about screenshots.
 
-## Computer-use model
+## Vision and embedding models
 
-Settings → Models has a **Computer-use model** list next to the main and approval models.
-It is one more model role: account-wide unless a Space overrides models. When a run starts,
-the first choice that can run is used; a provider outage during screen work does not switch to
-the next one. Left empty, the main model works the screen itself, as before. It is meant for a
-main model that cannot see, such as a text-only or self-hosted one.
+Settings → Models has a **Vision model** list next to the main and approval models. It is the
+existing computer-use role, always shown: account-wide unless a Space overrides models. When a
+run starts, the first choice that can run is used; a provider outage during screen work does
+not switch to the next one. Left empty, the main model works the screen itself, as before. It
+is meant for a main model that cannot see, such as a text-only or self-hosted one.
+
+**Embedding model** is optional and only applies to local history search. `search_history`
+still selects candidates with the full-text index; when an embedding model is set, its
+provider's `/embeddings` endpoint reranks that page by semantic similarity. Leaving the role
+empty keeps keyword search, and an unavailable or slow endpoint leaves the lexical order
+unchanged. The embedding model must be on a connection of the member's own.
 
 When it is set, the main model gets `enter_computer_mode` instead of the graphical tools.
 Calling it hands a concrete goal to the computer-use model in the same run, which gets the

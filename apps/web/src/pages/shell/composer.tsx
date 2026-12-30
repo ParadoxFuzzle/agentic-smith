@@ -90,6 +90,8 @@ const ComposerBody = memo(function Composer({
   onRemoveAttachment,
   onSend,
   onStop,
+  onFreshContext,
+  onCompact,
   phoneCallsEnabled,
   dictationTranscribe,
   replyTarget,
@@ -131,6 +133,10 @@ const ComposerBody = memo(function Composer({
     imageHandling?: "file",
   ) => Promise<boolean>;
   onStop: () => Promise<void>;
+  /** Clears the chat's history so the next turn starts from an empty context window. */
+  onFreshContext?: () => void;
+  /** Condenses the chat's older history on demand. */
+  onCompact?: () => void;
   phoneCallsEnabled?: boolean;
   /** Hold-to-talk falls back to the voice provider's transcription; undefined while unknown. */
   dictationTranscribe?: boolean;
@@ -851,6 +857,8 @@ const ComposerBody = memo(function Composer({
           sendDisabled={sending || !canSend || disabled}
           stopDisabled={sending}
           sendColors={sendColors}
+          onFreshContext={onFreshContext}
+          onCompact={onCompact}
           onSend={() => void send()}
           onStop={() => void onStop()}
         />
