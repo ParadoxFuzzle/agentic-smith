@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-      - uses: expo/expo-github-action@eab7a230208c952974db8c3245cfd78402c7b385 # v9
+      - uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # v9
         with:
           eas-version: latest
           packager: pnpm
