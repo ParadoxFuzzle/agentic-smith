@@ -81,6 +81,12 @@ msgstr "{0} (अधिकतम {ATTACHMENT_MAX_COUNT} अटैचमेंट)
 msgid "{0} (over {1})"
 msgstr "{0} ({1} से अधिक)"
 
+#. placeholder {0}: preview.logins
+#. placeholder {1}: preview.logins === 1 ? "login" : "logins"
+#: src/components/vault/VaultCsvImport.tsx
+msgid "{0} {1} to import from {fileName}"
+msgstr ""
+
 #. placeholder {0}: preset.n
 #: src/lib/cron.ts
 msgid "{0} {unitLabel}"
@@ -126,10 +132,21 @@ msgstr "{0} KB"
 msgid "{0} MB"
 msgstr "{0} MB"
 
+#. placeholder {0}: app.name
+#. placeholder {1}: mcpOAuthRedirectUri()
+#: src/pages/plugins/use-plugin-connections.ts
+msgid "{0} needs an OAuth client from its developer portal. Add {1} as a redirect URL there, then paste its client ID and secret into this server's settings."
+msgstr ""
+
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} rollup hours"
 msgstr "{0} के समूहन घंटे"
+
+#. placeholder {0}: preview.skipped
+#: src/components/vault/VaultCsvImport.tsx
+msgid "{0} rows will be skipped"
+msgstr ""
 
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
@@ -719,6 +736,7 @@ msgid "Add another"
 msgstr "एक और जोड़ें"
 
 #: src/components/ModelCredits.tsx
+#: src/components/OpenRouterCreditsHint.tsx
 msgid "Add credits"
 msgstr "क्रेडिट जोड़ें"
 
@@ -831,6 +849,19 @@ msgstr "उन्नत..."
 msgid "Agent from another app"
 msgstr "दूसरे ऐप का एजेंट"
 
+#: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Agentic Smith"
+msgstr "Agentic Smith"
+
+#: src/pages/onboarding/use-onboarding-model.ts
+msgid "Agentic Smith credits"
+msgstr "Agentic Smith क्रेडिट"
+
+#: src/pages/memory-providers/HonchoSettingsForm.tsx
+msgid "agentic-smith-shared and IDs starting with bot- are reserved for AgenticSmith."
+msgstr "agentic-smith-shared और bot- से शुरू होने वाली ID, Agentic Smith के लिए आरक्षित हैं।"
+
 #: src/components/VaultSettings.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "All"
@@ -866,6 +897,10 @@ msgstr "अब तक"
 msgid "Allow"
 msgstr "अनुमति दें"
 
+#: src/lib/dictation.ts
+msgid "Allow Agentic Smith to use Speech Recognition and the microphone in System Settings."
+msgstr "सिस्टम सेटिंग्स में Agentic Smith को स्पीच रिकग्निशन और माइक्रोफ़ोन उपयोग करने की अनुमति दें।"
+
 #: src/pages/shell/bot-settings-sections.tsx
 msgid "Allow cross-space bot communication"
 msgstr "अलग-अलग स्पेस के बॉट्स के बीच बातचीत की अनुमति दें"
@@ -877,10 +912,6 @@ msgstr "इस स्पेस में अनुमति दें"
 #: src/components/AskCard.tsx
 msgid "Allow once"
 msgstr "एक बार अनुमति दें"
-
-#: src/lib/dictation.ts
-msgid "Allow Agentic Smith to use Speech Recognition and the microphone in System Settings."
-msgstr "सिस्टम सेटिंग्स में Agentic Smith को स्पीच रिकग्निशन और माइक्रोफ़ोन उपयोग करने की अनुमति दें।"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Allow writing"
@@ -901,6 +932,10 @@ msgstr "पहले से कनेक्ट है"
 #: src/pages/Auth.tsx
 msgid "Already have an account?"
 msgstr "पहले से खाता है?"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "already in the vault"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
@@ -1089,6 +1124,10 @@ msgstr "आर्काइव किया गया"
 #: src/pages/shell/archived-chats.tsx
 msgid "Archived"
 msgstr "आर्काइव किया गया"
+
+#: src/pages/shell/dialogs.tsx
+msgid "Archiving…"
+msgstr ""
 
 #: src/pages/McpServerForm.tsx
 msgid "Arguments"
@@ -1652,6 +1691,7 @@ msgid "Clean up"
 msgstr "साफ़ करें"
 
 #: src/components/SecretAskCard.tsx
+#: src/components/vault/VaultCsvImport.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "साफ़ करें"
@@ -1819,6 +1859,18 @@ msgstr "संचार"
 msgid "Compact"
 msgstr "कॉम्पैक्ट"
 
+#: src/pages/BotContextMenu.tsx
+#: src/pages/shell/bot-settings-sections.tsx
+#: src/pages/shell/composer-parts.tsx
+msgid "Compact conversation"
+msgstr ""
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Compacting conversation…"
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "पूर्ण"
@@ -1859,14 +1911,6 @@ msgstr "कंप्यूटर स्लीप मोड में है। �
 #: src/pages/shell/computer-view.tsx
 msgid "Computer is stopped"
 msgstr "कंप्यूटर रुका हुआ है"
-
-#: src/pages/ModelSettingsOverlay.tsx
-msgid "Computer-use model"
-msgstr "कंप्यूटर उपयोग मॉडल"
-
-#: src/pages/ModelSettingsOverlay.tsx
-msgid "Computer-use model…"
-msgstr "कंप्यूटर-उपयोग मॉडल…"
 
 #: src/components/ComputerDeviceSettings.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -2123,6 +2167,11 @@ msgstr "लागत"
 msgid "Could not add"
 msgstr "जोड़ा नहीं जा सका"
 
+#. placeholder {0}: app.name
+#: src/pages/plugins/use-plugin-connections.ts
+msgid "Could not add {0}"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not add MCP server"
 msgstr "MCP सर्वर जोड़ा नहीं जा सका"
@@ -2174,6 +2223,12 @@ msgstr "सिखाने की स्थिति जाँची नही�
 #: src/pages/shell/dialogs.tsx
 msgid "Could not clear conversation"
 msgstr "बातचीत साफ़ नहीं की जा सकी"
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Could not compact conversation"
+msgstr ""
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Could not complete action"
@@ -2334,6 +2389,10 @@ msgstr "टूल सक्षम नहीं हो सके"
 msgid "Could not grant access"
 msgstr "पहुँच नहीं दी जा सकी"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Could not import the passwords"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not install connector"
 msgstr "कनेक्टर इंस्टॉल नहीं हो सका"
@@ -2478,6 +2537,10 @@ msgstr "सर्वर से संपर्क नहीं हो सका"
 #: src/pages/shell/use-agent-import-source.ts
 msgid "Could not read these files"
 msgstr "ये फ़ाइलें पढ़ी नहीं जा सकीं"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Could not read this file"
+msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
@@ -2701,6 +2764,10 @@ msgstr "डिफ़ॉल्ट मेमोरी स्कोप अपडे
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "कंप्यूटर सेटअप की जांच नहीं हो सकी ({failureMessage})। कनेक्शन ठीक करें, फिर से जांचें।"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "couldn't be saved"
+msgstr ""
+
 #: src/components/pages/SharePopover.tsx
 msgid "Couldn't copy. Select the link and copy it."
 msgstr "कॉपी नहीं हो सका। लिंक चुनें और उसे कॉपी करें।"
@@ -2835,6 +2902,10 @@ msgstr "Cron"
 #: src/pages/RoutineSchedule.tsx
 msgid "Cron expression"
 msgstr "Cron एक्सप्रेशन"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "CSV file"
+msgstr ""
 
 #: src/components/SpendingLimitSettings.tsx
 msgid "Currency"
@@ -3160,6 +3231,7 @@ msgstr "खाता नहीं है?"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/ToolActivityDisclosure.tsx
+#: src/components/vault/VaultCsvImport.tsx
 #: src/lib/ticket-status.ts
 #: src/pages/ActivityList.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -3209,6 +3281,10 @@ msgstr "छवि खींचें, छोड़ें या पेस्ट 
 #: src/pages/BotContextMenu.tsx
 msgid "Duplicate"
 msgstr "डुप्लिकेट"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Each login is saved to this vault so your bots can sign in with it. The file is read here and its passwords are encrypted like every other item; the file itself is not kept."
+msgstr ""
 
 #: src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
@@ -3262,6 +3338,10 @@ msgstr "मुझे कोड ईमेल करें"
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "ईमेल सत्यापन आवश्यक है"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Embedding model"
+msgstr ""
 
 #. placeholder {0}: humanizeTool(toolName)
 #: src/pages/shell/bot-settings-sections.tsx
@@ -3604,6 +3684,10 @@ msgstr "से"
 msgid "From {0}"
 msgstr "{0} से"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "From a password manager's CSV backup."
+msgstr ""
+
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/plugins/add-menu.tsx
 #: src/pages/plugins/github-import.tsx
@@ -3666,6 +3750,11 @@ msgstr "होम पर जाएँ"
 #: src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Go to bot"
 msgstr "बॉट पर जाएं"
+
+#. placeholder {0}: mcpOAuthRedirectUri()
+#: src/pages/McpServerForm.tsx
+msgid "Google’s MCP servers need an OAuth client created in Google Cloud. Add {0} as an authorized redirect URI and select “Use this client for an AI-powered agent”."
+msgstr ""
 
 #: src/pages/AdminAccessPage.tsx
 msgid "Grant"
@@ -3837,6 +3926,7 @@ msgid "Image upload area"
 msgstr "छवि अपलोड क्षेत्र"
 
 #: src/components/AccountDataSettings.tsx
+#: src/components/VaultSettings.tsx
 msgid "Import"
 msgstr "इम्पोर्ट करें"
 
@@ -3848,6 +3938,24 @@ msgstr "एजेंट इंपोर्ट करें"
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "डेटा आयात करें"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Import logins"
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Import passwords"
+msgstr ""
+
+#. placeholder {0}: result.imported
+#. placeholder {1}: result.imported === 1 ? "login" : "logins"
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Imported {0} {1}."
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Importing…"
+msgstr ""
 
 #: src/lib/ticket-status.ts
 msgid "In progress"
@@ -4048,6 +4156,10 @@ msgstr "कीबोर्ड शॉर्टकट"
 #: src/components/vault/kinds.tsx
 msgid "Keys"
 msgstr "कुंजियाँ"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Keyword search only"
+msgstr ""
 
 #: src/components/vault/LoginFieldsInput.tsx
 #: src/components/vault/VaultItemEditor.tsx
@@ -4649,6 +4761,10 @@ msgstr "OAuth क्लाइंट ID चाहिए"
 msgid "Needs attention"
 msgstr "ध्यान देने की ज़रूरत"
 
+#: src/pages/model-settings/role-model-picker.tsx
+msgid "Needs credits"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Needs input"
 msgstr "इनपुट चाहिए"
@@ -4846,6 +4962,10 @@ msgstr "कोई OpenClaw, Hermes या एजेंट दस्तावे�
 msgid "No pages match “{query}”."
 msgstr "“{query}” से कोई पेज मेल नहीं खाता।"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "no password"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "No remote MCP servers found"
 msgstr "कोई रिमोट MCP सर्वर नहीं मिला"
@@ -4877,6 +4997,10 @@ msgstr "इन फ़िल्टर से कोई रन मेल नही
 msgid "No runs yet"
 msgstr "अभी तक कोई रन नहीं"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "no site"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
 msgstr "अभी तक कोई स्किल नहीं"
@@ -4901,6 +5025,10 @@ msgstr "कोई नहीं"
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "सामान्य"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "not a login"
+msgstr ""
 
 #: src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
@@ -4953,6 +5081,12 @@ msgstr "काम नहीं कर रहा"
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
 msgstr "अभी तक कुछ याद नहीं किया गया"
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Nothing to compact yet"
+msgstr ""
 
 #: src/pages/shell/bot-settings-sections.tsx
 msgid "Notifications"
@@ -5019,6 +5153,14 @@ msgstr "सिर्फ़ मैं"
 msgid "Only the bot's creator can set its webhook key."
 msgstr "केवल बॉट बनाने वाला ही इसकी वेबहुक कुंजी सेट कर सकता है।"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Only the first 500 rows are imported."
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Only the first 500 rows were read."
+msgstr ""
+
 #: src/components/pages/SharePopover.tsx
 msgid "Only you"
 msgstr "सिर्फ़ आप"
@@ -5052,6 +5194,12 @@ msgstr "{title} खोलें"
 msgid "Open <0>{0}</0> and enter this code:"
 msgstr "<0>{0}</0> खोलें और यह कोड दर्ज करें:"
 
+#: src/components/pages/PublicPageShell.tsx
+#: src/pages/Invite.tsx
+#: src/pages/SharedPage.tsx
+msgid "Open Agentic Smith"
+msgstr "Agentic Smith खोलें"
+
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
 msgstr "कॉल खोलें"
@@ -5080,12 +5228,6 @@ msgstr "लिंक खोलें"
 #: src/pages/shell/chat-header.tsx
 msgid "Open navigation"
 msgstr "नेविगेशन खोलें"
-
-#: src/components/pages/PublicPageShell.tsx
-#: src/pages/Invite.tsx
-#: src/pages/SharedPage.tsx
-msgid "Open Agentic Smith"
-msgstr "Agentic Smith खोलें"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Open work"
@@ -5118,6 +5260,10 @@ msgstr "वैकल्पिक"
 #: src/pages/McpServerForm.tsx
 msgid "Optional header value"
 msgstr "वैकल्पिक हेडर मान"
+
+#: src/components/OpenRouterCreditsHint.tsx
+msgid "or choose the free router."
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/onboarding/model-step.tsx
@@ -5457,19 +5603,6 @@ msgstr "पुल अनुरोध"
 #: src/pages/ActivityList.tsx
 msgid "Queued"
 msgstr "कतार में"
-
-#: src/pages/AccountSettingsOverlay.tsx
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Agentic Smith"
-msgstr "Agentic Smith"
-
-#: src/pages/onboarding/use-onboarding-model.ts
-msgid "Agentic Smith credits"
-msgstr "Agentic Smith क्रेडिट"
-
-#: src/pages/memory-providers/HonchoSettingsForm.tsx
-msgid "agentic-smith-shared and IDs starting with bot- are reserved for AgenticSmith."
-msgstr "agentic-smith-shared और bot- से शुरू होने वाली ID, Agentic Smith के लिए आरक्षित हैं।"
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
@@ -5825,6 +5958,10 @@ msgstr "नया कोड मँगाएँ"
 msgid "Requests"
 msgstr "अनुरोध"
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Reranks local history search results. Leave empty to search by keywords only."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
 msgstr "रिसर्च और लेखन"
@@ -5930,15 +6067,15 @@ msgstr "अभी पुनः प्रयास करें"
 msgid "Retry screen"
 msgstr "स्क्रीन फिर से लोड करें"
 
-#. placeholder {0}: call.botName
-#: src/components/call/CallCard.tsx
-msgid "Return to call with {0}"
-msgstr "{0} के साथ कॉल पर लौटें"
-
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/SlackInstallCallback.tsx
 msgid "Return to Agentic Smith"
 msgstr "Agentic Smith पर लौटें"
+
+#. placeholder {0}: call.botName
+#: src/components/call/CallCard.tsx
+msgid "Return to call with {0}"
+msgstr "{0} के साथ कॉल पर लौटें"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -6443,6 +6580,10 @@ msgstr "<0>{0}</0> पर साइन इन करें, फिर कोड 
 msgid "Sign in to Agentic Smith"
 msgstr "Agentic Smith में साइन इन करें"
 
+#: src/components/VaultSettings.tsx
+msgid "Sign in to your account with your fingerprint, face, or device PIN. A website's own passkeys stay on your devices and can't be saved in the vault."
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "Sign in to your existing account to link SSO"
 msgstr "SSO लिंक करने के लिए अपने मौजूदा खाते में साइन इन करें"
@@ -6467,6 +6608,10 @@ msgstr "साइन-इन रद्द हुआ। फिर कोशिश 
 #: src/components/vault/VaultItemEditor.tsx
 msgid "Site"
 msgstr "साइट"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "site isn't HTTPS"
+msgstr ""
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Sites you sign in to stay signed in for everyone in this space"
@@ -6631,6 +6776,19 @@ msgstr "शुरू करें"
 #: src/pages/Paywall.tsx
 msgid "Start {trialDays}-day free trial"
 msgstr "{trialDays} दिन का मुफ़्त ट्रायल शुरू करें"
+
+#. placeholder {0}: bot.name
+#: src/pages/shell/dialogs.tsx
+msgid "Start a fresh conversation with {0}?"
+msgstr ""
+
+#: src/pages/shell/dialogs.tsx
+msgid "Start fresh"
+msgstr ""
+
+#: src/pages/shell/composer-parts.tsx
+msgid "Start fresh conversation"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Start plan"
@@ -6894,10 +7052,19 @@ msgstr "वह कंप्यूटर जिस पर आपके बॉट 
 msgid "The connection timed out."
 msgstr "कनेक्शन का समय समाप्त हो गया।"
 
+#: src/pages/shell/dialogs.tsx
+msgid "The current conversation is saved to this chat’s files, then cleared. Current work stops."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "The model hit its output limit before finishing its reply."
 msgstr "मॉडल अपना जवाब पूरा करने से पहले अपनी आउटपुट सीमा तक पहुँच गया।"
+
+#. js-lingui-explicit-id
+#: src/lib/run-error.ts
+msgid "The model hit its output limit before writing a response."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -6940,6 +7107,10 @@ msgstr "शेयर किया गया लिंक काम करना 
 #: src/components/ModelCredits.tsx
 msgid "The unused difference is credited to your next invoice."
 msgstr "बिना इस्तेमाल का अंतर आपके अगले इनवॉइस में क्रेडिट हो जाएगा।"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "the vault is full"
+msgstr ""
 
 #: src/pages/shell/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -7057,6 +7228,10 @@ msgstr "यह मॉडल चित्र नहीं पढ़ सकता�
 #: src/lib/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "यह मॉडल चित्र नहीं पढ़ सकता। चित्रों का समर्थन करने वाला मॉडल चुनें।"
+
+#: src/components/OpenRouterCreditsHint.tsx
+msgid "This model needs OpenRouter credits."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -7452,6 +7627,10 @@ msgstr "2 से 64 अक्षर इस्तेमाल करें"
 msgid "Use a found model"
 msgstr "मिला हुआ मॉडल उपयोग करें"
 
+#: src/components/ModelCredits.tsx
+msgid "Use Agentic Smith credits"
+msgstr "Agentic Smith क्रेडिट उपयोग करें"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Use Connect to verify the key."
 msgstr "कुंजी जाँचने के लिए कनेक्ट करें का उपयोग करें।"
@@ -7484,13 +7663,13 @@ msgstr "मेरा सब्सक्रिप्शन या API कुं�
 msgid "Use Protected input for passwords."
 msgstr "पासवर्ड के लिए सुरक्षित इनपुट का उपयोग करें।"
 
-#: src/components/ModelCredits.tsx
-msgid "Use Agentic Smith credits"
-msgstr "Agentic Smith क्रेडिट उपयोग करें"
-
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "अधिकतम 512 अक्षर, अंक, _ या - उपयोग करें।"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Used for screen work and images when the main model cannot see them."
+msgstr ""
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "User peer"
@@ -7566,6 +7745,10 @@ msgstr "सभी देखें"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
 msgstr "सोर्स देखें"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Vision model"
+msgstr ""
 
 #: src/pages/settings-nav.ts
 #: src/pages/shell/bot-settings-sections.tsx

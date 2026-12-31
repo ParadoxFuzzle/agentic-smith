@@ -81,6 +81,12 @@ msgstr "{0} (max {ATTACHMENT_MAX_COUNT} pièces jointes)"
 msgid "{0} (over {1})"
 msgstr "{0} (plus de {1})"
 
+#. placeholder {0}: preview.logins
+#. placeholder {1}: preview.logins === 1 ? "login" : "logins"
+#: src/components/vault/VaultCsvImport.tsx
+msgid "{0} {1} to import from {fileName}"
+msgstr ""
+
 #. placeholder {0}: preset.n
 #: src/lib/cron.ts
 msgid "{0} {unitLabel}"
@@ -126,10 +132,21 @@ msgstr "{0} Ko"
 msgid "{0} MB"
 msgstr "{0} Mo"
 
+#. placeholder {0}: app.name
+#. placeholder {1}: mcpOAuthRedirectUri()
+#: src/pages/plugins/use-plugin-connections.ts
+msgid "{0} needs an OAuth client from its developer portal. Add {1} as a redirect URL there, then paste its client ID and secret into this server's settings."
+msgstr ""
+
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} rollup hours"
 msgstr "{0} heures de regroupement"
+
+#. placeholder {0}: preview.skipped
+#: src/components/vault/VaultCsvImport.tsx
+msgid "{0} rows will be skipped"
+msgstr ""
 
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
@@ -719,6 +736,7 @@ msgid "Add another"
 msgstr "En ajouter un autre"
 
 #: src/components/ModelCredits.tsx
+#: src/components/OpenRouterCreditsHint.tsx
 msgid "Add credits"
 msgstr "Ajouter des crédits"
 
@@ -831,6 +849,19 @@ msgstr "Avancé..."
 msgid "Agent from another app"
 msgstr "Agent d'une autre application"
 
+#: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Agentic Smith"
+msgstr "Agentic Smith"
+
+#: src/pages/onboarding/use-onboarding-model.ts
+msgid "Agentic Smith credits"
+msgstr "Crédits Agentic Smith"
+
+#: src/pages/memory-providers/HonchoSettingsForm.tsx
+msgid "agentic-smith-shared and IDs starting with bot- are reserved for AgenticSmith."
+msgstr "agentic-smith-shared et les ID commençant par bot- sont réservés à AgenticSmith."
+
 #: src/components/VaultSettings.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "All"
@@ -866,6 +897,10 @@ msgstr "Toute la période"
 msgid "Allow"
 msgstr "Autoriser"
 
+#: src/lib/dictation.ts
+msgid "Allow Agentic Smith to use Speech Recognition and the microphone in System Settings."
+msgstr "Autorisez Agentic Smith à utiliser la reconnaissance vocale et le micro dans les Réglages Système."
+
 #: src/pages/shell/bot-settings-sections.tsx
 msgid "Allow cross-space bot communication"
 msgstr "Autoriser la communication entre bots de différents espaces"
@@ -877,10 +912,6 @@ msgstr "Autoriser dans cet espace"
 #: src/components/AskCard.tsx
 msgid "Allow once"
 msgstr "Autoriser une fois"
-
-#: src/lib/dictation.ts
-msgid "Allow Agentic Smith to use Speech Recognition and the microphone in System Settings."
-msgstr "Autorisez Agentic Smith à utiliser la reconnaissance vocale et le micro dans les Réglages Système."
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Allow writing"
@@ -901,6 +932,10 @@ msgstr "Déjà connecté"
 #: src/pages/Auth.tsx
 msgid "Already have an account?"
 msgstr "Vous avez déjà un compte ?"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "already in the vault"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
@@ -1089,6 +1124,10 @@ msgstr "archivé"
 #: src/pages/shell/archived-chats.tsx
 msgid "Archived"
 msgstr "Archivé"
+
+#: src/pages/shell/dialogs.tsx
+msgid "Archiving…"
+msgstr ""
 
 #: src/pages/McpServerForm.tsx
 msgid "Arguments"
@@ -1652,6 +1691,7 @@ msgid "Clean up"
 msgstr "Nettoyer"
 
 #: src/components/SecretAskCard.tsx
+#: src/components/vault/VaultCsvImport.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "Effacer"
@@ -1819,6 +1859,18 @@ msgstr "Communication"
 msgid "Compact"
 msgstr "Compact"
 
+#: src/pages/BotContextMenu.tsx
+#: src/pages/shell/bot-settings-sections.tsx
+#: src/pages/shell/composer-parts.tsx
+msgid "Compact conversation"
+msgstr ""
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Compacting conversation…"
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "Terminé"
@@ -1859,14 +1911,6 @@ msgstr "L'ordinateur est en veille. Ouvrez-le pour le réveiller."
 #: src/pages/shell/computer-view.tsx
 msgid "Computer is stopped"
 msgstr "L'ordinateur est arrêté"
-
-#: src/pages/ModelSettingsOverlay.tsx
-msgid "Computer-use model"
-msgstr "Modèle pour utiliser l’ordinateur"
-
-#: src/pages/ModelSettingsOverlay.tsx
-msgid "Computer-use model…"
-msgstr "Modèle d'utilisation de l'ordinateur…"
 
 #: src/components/ComputerDeviceSettings.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -2123,6 +2167,11 @@ msgstr "Coût"
 msgid "Could not add"
 msgstr "Impossible d'ajouter"
 
+#. placeholder {0}: app.name
+#: src/pages/plugins/use-plugin-connections.ts
+msgid "Could not add {0}"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not add MCP server"
 msgstr "Impossible d'ajouter le serveur MCP"
@@ -2174,6 +2223,12 @@ msgstr "Impossible de vérifier l'état de l'enseignement. Actualisez la vue pou
 #: src/pages/shell/dialogs.tsx
 msgid "Could not clear conversation"
 msgstr "Impossible d'effacer la conversation"
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Could not compact conversation"
+msgstr ""
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Could not complete action"
@@ -2334,6 +2389,10 @@ msgstr "Impossible d'activer les outils"
 msgid "Could not grant access"
 msgstr "Impossible d'accorder l'accès"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Could not import the passwords"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not install connector"
 msgstr "Impossible d'installer le connecteur"
@@ -2478,6 +2537,10 @@ msgstr "Impossible d'atteindre le serveur"
 #: src/pages/shell/use-agent-import-source.ts
 msgid "Could not read these files"
 msgstr "Impossible de lire ces fichiers"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Could not read this file"
+msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
@@ -2701,6 +2764,10 @@ msgstr "Impossible de mettre à jour la portée de mémoire par défaut"
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "Impossible de vérifier la configuration des ordinateurs ({failureMessage}). Rétablissez la connexion, puis vérifiez à nouveau."
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "couldn't be saved"
+msgstr ""
+
 #: src/components/pages/SharePopover.tsx
 msgid "Couldn't copy. Select the link and copy it."
 msgstr "Copie impossible. Sélectionnez le lien et copiez-le."
@@ -2835,6 +2902,10 @@ msgstr "Cron"
 #: src/pages/RoutineSchedule.tsx
 msgid "Cron expression"
 msgstr "Expression Cron"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "CSV file"
+msgstr ""
 
 #: src/components/SpendingLimitSettings.tsx
 msgid "Currency"
@@ -3160,6 +3231,7 @@ msgstr "Vous n'avez pas de compte ?"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/ToolActivityDisclosure.tsx
+#: src/components/vault/VaultCsvImport.tsx
 #: src/lib/ticket-status.ts
 #: src/pages/ActivityList.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -3209,6 +3281,10 @@ msgstr "Glissez, déposez ou collez une image"
 #: src/pages/BotContextMenu.tsx
 msgid "Duplicate"
 msgstr "Dupliquer"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Each login is saved to this vault so your bots can sign in with it. The file is read here and its passwords are encrypted like every other item; the file itself is not kept."
+msgstr ""
 
 #: src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
@@ -3262,6 +3338,10 @@ msgstr "M'envoyer un code par e-mail"
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "Vérification de l’e-mail requise"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Embedding model"
+msgstr ""
 
 #. placeholder {0}: humanizeTool(toolName)
 #: src/pages/shell/bot-settings-sections.tsx
@@ -3604,6 +3684,10 @@ msgstr "Du"
 msgid "From {0}"
 msgstr "Du {0}"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "From a password manager's CSV backup."
+msgstr ""
+
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/plugins/add-menu.tsx
 #: src/pages/plugins/github-import.tsx
@@ -3666,6 +3750,11 @@ msgstr "Retour à l’accueil"
 #: src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Go to bot"
 msgstr "Aller à un bot"
+
+#. placeholder {0}: mcpOAuthRedirectUri()
+#: src/pages/McpServerForm.tsx
+msgid "Google’s MCP servers need an OAuth client created in Google Cloud. Add {0} as an authorized redirect URI and select “Use this client for an AI-powered agent”."
+msgstr ""
 
 #: src/pages/AdminAccessPage.tsx
 msgid "Grant"
@@ -3837,6 +3926,7 @@ msgid "Image upload area"
 msgstr "Zone de téléchargement d'image"
 
 #: src/components/AccountDataSettings.tsx
+#: src/components/VaultSettings.tsx
 msgid "Import"
 msgstr "Importer"
 
@@ -3848,6 +3938,24 @@ msgstr "Importer un agent"
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "Importer des données"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Import logins"
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Import passwords"
+msgstr ""
+
+#. placeholder {0}: result.imported
+#. placeholder {1}: result.imported === 1 ? "login" : "logins"
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Imported {0} {1}."
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Importing…"
+msgstr ""
 
 #: src/lib/ticket-status.ts
 msgid "In progress"
@@ -4048,6 +4156,10 @@ msgstr "Raccourcis clavier"
 #: src/components/vault/kinds.tsx
 msgid "Keys"
 msgstr "Clés"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Keyword search only"
+msgstr ""
 
 #: src/components/vault/LoginFieldsInput.tsx
 #: src/components/vault/VaultItemEditor.tsx
@@ -4649,6 +4761,10 @@ msgstr "Nécessite un ID client OAuth"
 msgid "Needs attention"
 msgstr "Requiert votre attention"
 
+#: src/pages/model-settings/role-model-picker.tsx
+msgid "Needs credits"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Needs input"
 msgstr "Nécessite une saisie"
@@ -4846,6 +4962,10 @@ msgstr "Aucun fichier OpenClaw, Hermes ou document d'agent trouvé."
 msgid "No pages match “{query}”."
 msgstr "Aucune page ne correspond à « {query} »."
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "no password"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "No remote MCP servers found"
 msgstr "Aucun serveur MCP distant trouvé"
@@ -4877,6 +4997,10 @@ msgstr "Aucune exécution ne correspond à ces filtres."
 msgid "No runs yet"
 msgstr "Aucune exécution pour le moment"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "no site"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
 msgstr "Aucune compétence pour le moment"
@@ -4901,6 +5025,10 @@ msgstr "Aucun"
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "Normale"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "not a login"
+msgstr ""
 
 #: src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
@@ -4953,6 +5081,12 @@ msgstr "Ne fonctionne pas"
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
 msgstr "Rien n'est mémorisé pour le moment"
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Nothing to compact yet"
+msgstr ""
 
 #: src/pages/shell/bot-settings-sections.tsx
 msgid "Notifications"
@@ -5019,6 +5153,14 @@ msgstr "Moi uniquement"
 msgid "Only the bot's creator can set its webhook key."
 msgstr "Seul le créateur du bot peut définir sa clé de webhook."
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Only the first 500 rows are imported."
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Only the first 500 rows were read."
+msgstr ""
+
 #: src/components/pages/SharePopover.tsx
 msgid "Only you"
 msgstr "Vous uniquement"
@@ -5052,6 +5194,12 @@ msgstr "Ouvrir {title}"
 msgid "Open <0>{0}</0> and enter this code:"
 msgstr "Ouvrez <0>{0}</0> et saisissez ce code :"
 
+#: src/components/pages/PublicPageShell.tsx
+#: src/pages/Invite.tsx
+#: src/pages/SharedPage.tsx
+msgid "Open Agentic Smith"
+msgstr "Ouvrir Agentic Smith"
+
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
 msgstr "Ouvrir l’appel"
@@ -5080,12 +5228,6 @@ msgstr "Ouvrir le lien"
 #: src/pages/shell/chat-header.tsx
 msgid "Open navigation"
 msgstr "Ouvrir la navigation"
-
-#: src/components/pages/PublicPageShell.tsx
-#: src/pages/Invite.tsx
-#: src/pages/SharedPage.tsx
-msgid "Open Agentic Smith"
-msgstr "Ouvrir Agentic Smith"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Open work"
@@ -5118,6 +5260,10 @@ msgstr "Optionnel"
 #: src/pages/McpServerForm.tsx
 msgid "Optional header value"
 msgstr "Valeur d'en-tête optionnelle"
+
+#: src/components/OpenRouterCreditsHint.tsx
+msgid "or choose the free router."
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/onboarding/model-step.tsx
@@ -5457,19 +5603,6 @@ msgstr "Demande de fusion"
 #: src/pages/ActivityList.tsx
 msgid "Queued"
 msgstr "En file d'attente"
-
-#: src/pages/AccountSettingsOverlay.tsx
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Agentic Smith"
-msgstr "Agentic Smith"
-
-#: src/pages/onboarding/use-onboarding-model.ts
-msgid "Agentic Smith credits"
-msgstr "Crédits Agentic Smith"
-
-#: src/pages/memory-providers/HonchoSettingsForm.tsx
-msgid "agentic-smith-shared and IDs starting with bot- are reserved for AgenticSmith."
-msgstr "agentic-smith-shared et les ID commençant par bot- sont réservés à AgenticSmith."
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
@@ -5825,6 +5958,10 @@ msgstr "Demandez un nouveau code"
 msgid "Requests"
 msgstr "Demandes"
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Reranks local history search results. Leave empty to search by keywords only."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
 msgstr "Recherche et rédaction"
@@ -5930,15 +6067,15 @@ msgstr "Réessayer maintenant"
 msgid "Retry screen"
 msgstr "Réessayer l'écran"
 
-#. placeholder {0}: call.botName
-#: src/components/call/CallCard.tsx
-msgid "Return to call with {0}"
-msgstr "Revenir à l’appel avec {0}"
-
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/SlackInstallCallback.tsx
 msgid "Return to Agentic Smith"
 msgstr "Retour à Agentic Smith"
+
+#. placeholder {0}: call.botName
+#: src/components/call/CallCard.tsx
+msgid "Return to call with {0}"
+msgstr "Revenir à l’appel avec {0}"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -6443,6 +6580,10 @@ msgstr "Connectez-vous sur <0>{0}</0>, puis collez le code ici."
 msgid "Sign in to Agentic Smith"
 msgstr "Connectez-vous à Agentic Smith"
 
+#: src/components/VaultSettings.tsx
+msgid "Sign in to your account with your fingerprint, face, or device PIN. A website's own passkeys stay on your devices and can't be saved in the vault."
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "Sign in to your existing account to link SSO"
 msgstr "Connectez-vous à votre compte existant pour associer SSO"
@@ -6467,6 +6608,10 @@ msgstr "Connexion annulée. Réessayez."
 #: src/components/vault/VaultItemEditor.tsx
 msgid "Site"
 msgstr "Site"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "site isn't HTTPS"
+msgstr ""
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Sites you sign in to stay signed in for everyone in this space"
@@ -6631,6 +6776,19 @@ msgstr "Démarrer"
 #: src/pages/Paywall.tsx
 msgid "Start {trialDays}-day free trial"
 msgstr "Commencer l’essai gratuit de {trialDays} jours"
+
+#. placeholder {0}: bot.name
+#: src/pages/shell/dialogs.tsx
+msgid "Start a fresh conversation with {0}?"
+msgstr ""
+
+#: src/pages/shell/dialogs.tsx
+msgid "Start fresh"
+msgstr ""
+
+#: src/pages/shell/composer-parts.tsx
+msgid "Start fresh conversation"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Start plan"
@@ -6894,10 +7052,19 @@ msgstr "L'ordinateur sur lequel travaillent vos bots."
 msgid "The connection timed out."
 msgstr "La connexion a expiré."
 
+#: src/pages/shell/dialogs.tsx
+msgid "The current conversation is saved to this chat’s files, then cleared. Current work stops."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "The model hit its output limit before finishing its reply."
 msgstr "Le modèle a atteint sa limite de sortie avant de terminer sa réponse."
+
+#. js-lingui-explicit-id
+#: src/lib/run-error.ts
+msgid "The model hit its output limit before writing a response."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -6940,6 +7107,10 @@ msgstr "Le lien partagé cessera de fonctionner"
 #: src/components/ModelCredits.tsx
 msgid "The unused difference is credited to your next invoice."
 msgstr "La différence non utilisée est créditée sur votre prochaine facture."
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "the vault is full"
+msgstr ""
 
 #: src/pages/shell/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -7057,6 +7228,10 @@ msgstr "Ce modèle ne peut pas lire les images. Choisissez un modèle qui les pr
 #: src/lib/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "Ce modèle ne peut pas lire les images. Choisissez un modèle qui les prend en charge."
+
+#: src/components/OpenRouterCreditsHint.tsx
+msgid "This model needs OpenRouter credits."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -7452,6 +7627,10 @@ msgstr "Utilisez de 2 à 64 caractères"
 msgid "Use a found model"
 msgstr "Utiliser un modèle trouvé"
 
+#: src/components/ModelCredits.tsx
+msgid "Use Agentic Smith credits"
+msgstr "Utiliser les crédits Agentic Smith"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Use Connect to verify the key."
 msgstr "Utilisez Connecter pour vérifier la clé."
@@ -7484,13 +7663,13 @@ msgstr "Utiliser mon abonnement ou ma clé d'API"
 msgid "Use Protected input for passwords."
 msgstr "Utilisez la saisie protégée pour les mots de passe."
 
-#: src/components/ModelCredits.tsx
-msgid "Use Agentic Smith credits"
-msgstr "Utiliser les crédits Agentic Smith"
-
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Utilisez jusqu'à 512 lettres, chiffres, _ ou -."
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Used for screen work and images when the main model cannot see them."
+msgstr ""
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "User peer"
@@ -7566,6 +7745,10 @@ msgstr "Tout voir"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
 msgstr "Voir la source"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Vision model"
+msgstr ""
 
 #: src/pages/settings-nav.ts
 #: src/pages/shell/bot-settings-sections.tsx

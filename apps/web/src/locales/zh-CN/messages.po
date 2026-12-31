@@ -81,6 +81,12 @@ msgstr "{0}（最多 {ATTACHMENT_MAX_COUNT} 个附件）"
 msgid "{0} (over {1})"
 msgstr "{0}（超过 {1}）"
 
+#. placeholder {0}: preview.logins
+#. placeholder {1}: preview.logins === 1 ? "login" : "logins"
+#: src/components/vault/VaultCsvImport.tsx
+msgid "{0} {1} to import from {fileName}"
+msgstr ""
+
 #. placeholder {0}: preset.n
 #: src/lib/cron.ts
 msgid "{0} {unitLabel}"
@@ -126,10 +132,21 @@ msgstr "{0} KB"
 msgid "{0} MB"
 msgstr "{0} MB"
 
+#. placeholder {0}: app.name
+#. placeholder {1}: mcpOAuthRedirectUri()
+#: src/pages/plugins/use-plugin-connections.ts
+msgid "{0} needs an OAuth client from its developer portal. Add {1} as a redirect URL there, then paste its client ID and secret into this server's settings."
+msgstr ""
+
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} rollup hours"
 msgstr "{0} 的合并间隔（小时）"
+
+#. placeholder {0}: preview.skipped
+#: src/components/vault/VaultCsvImport.tsx
+msgid "{0} rows will be skipped"
+msgstr ""
 
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
@@ -719,6 +736,7 @@ msgid "Add another"
 msgstr "再添加一个"
 
 #: src/components/ModelCredits.tsx
+#: src/components/OpenRouterCreditsHint.tsx
 msgid "Add credits"
 msgstr "添加额度"
 
@@ -831,6 +849,19 @@ msgstr "高级..."
 msgid "Agent from another app"
 msgstr "其他应用中的智能体"
 
+#: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Agentic Smith"
+msgstr "Agentic Smith"
+
+#: src/pages/onboarding/use-onboarding-model.ts
+msgid "Agentic Smith credits"
+msgstr "Agentic Smith 额度"
+
+#: src/pages/memory-providers/HonchoSettingsForm.tsx
+msgid "agentic-smith-shared and IDs starting with bot- are reserved for AgenticSmith."
+msgstr "agentic-smith-shared 和以 bot- 开头的 ID 保留给 Agentic Smith 使用。"
+
 #: src/components/VaultSettings.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "All"
@@ -866,6 +897,10 @@ msgstr "全部时间"
 msgid "Allow"
 msgstr "允许"
 
+#: src/lib/dictation.ts
+msgid "Allow Agentic Smith to use Speech Recognition and the microphone in System Settings."
+msgstr "请在系统设置中允许 Agentic Smith 使用语音识别和麦克风。"
+
 #: src/pages/shell/bot-settings-sections.tsx
 msgid "Allow cross-space bot communication"
 msgstr "允许跨空间机器人通信"
@@ -877,10 +912,6 @@ msgstr "在此空间允许"
 #: src/components/AskCard.tsx
 msgid "Allow once"
 msgstr "允许一次"
-
-#: src/lib/dictation.ts
-msgid "Allow Agentic Smith to use Speech Recognition and the microphone in System Settings."
-msgstr "请在系统设置中允许 Agentic Smith 使用语音识别和麦克风。"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Allow writing"
@@ -901,6 +932,10 @@ msgstr "已连接"
 #: src/pages/Auth.tsx
 msgid "Already have an account?"
 msgstr "已有账户？"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "already in the vault"
+msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Always act"
@@ -1089,6 +1124,10 @@ msgstr "已归档"
 #: src/pages/shell/archived-chats.tsx
 msgid "Archived"
 msgstr "已归档"
+
+#: src/pages/shell/dialogs.tsx
+msgid "Archiving…"
+msgstr ""
 
 #: src/pages/McpServerForm.tsx
 msgid "Arguments"
@@ -1652,6 +1691,7 @@ msgid "Clean up"
 msgstr "清理"
 
 #: src/components/SecretAskCard.tsx
+#: src/components/vault/VaultCsvImport.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Clear"
 msgstr "清空"
@@ -1819,6 +1859,18 @@ msgstr "沟通"
 msgid "Compact"
 msgstr "紧凑"
 
+#: src/pages/BotContextMenu.tsx
+#: src/pages/shell/bot-settings-sections.tsx
+#: src/pages/shell/composer-parts.tsx
+msgid "Compact conversation"
+msgstr ""
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Compacting conversation…"
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "完成"
@@ -1859,14 +1911,6 @@ msgstr "电脑已休眠。打开就能唤醒。"
 #: src/pages/shell/computer-view.tsx
 msgid "Computer is stopped"
 msgstr "电脑已停止"
-
-#: src/pages/ModelSettingsOverlay.tsx
-msgid "Computer-use model"
-msgstr "电脑操作模型"
-
-#: src/pages/ModelSettingsOverlay.tsx
-msgid "Computer-use model…"
-msgstr "电脑操作模型…"
 
 #: src/components/ComputerDeviceSettings.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -2123,6 +2167,11 @@ msgstr "费用"
 msgid "Could not add"
 msgstr "无法添加"
 
+#. placeholder {0}: app.name
+#: src/pages/plugins/use-plugin-connections.ts
+msgid "Could not add {0}"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not add MCP server"
 msgstr "无法添加 MCP 服务器"
@@ -2174,6 +2223,12 @@ msgstr "无法查看教学状态。请刷新画面后继续。"
 #: src/pages/shell/dialogs.tsx
 msgid "Could not clear conversation"
 msgstr "无法清空对话"
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Could not compact conversation"
+msgstr ""
 
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Could not complete action"
@@ -2334,6 +2389,10 @@ msgstr "无法启用工具"
 msgid "Could not grant access"
 msgstr "无法授予访问权限"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Could not import the passwords"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not install connector"
 msgstr "无法安装连接器"
@@ -2478,6 +2537,10 @@ msgstr "无法连接服务器"
 #: src/pages/shell/use-agent-import-source.ts
 msgid "Could not read these files"
 msgstr "无法读取这些文件"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Could not read this file"
+msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
@@ -2701,6 +2764,10 @@ msgstr "无法更新默认记忆范围"
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "无法确认电脑是否就绪（{failureMessage}）。请修复连接后再检查一次。"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "couldn't be saved"
+msgstr ""
+
 #: src/components/pages/SharePopover.tsx
 msgid "Couldn't copy. Select the link and copy it."
 msgstr "无法复制。请选中链接后复制。"
@@ -2835,6 +2902,10 @@ msgstr "Cron"
 #: src/pages/RoutineSchedule.tsx
 msgid "Cron expression"
 msgstr "Cron 表达式"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "CSV file"
+msgstr ""
 
 #: src/components/SpendingLimitSettings.tsx
 msgid "Currency"
@@ -3160,6 +3231,7 @@ msgstr "还没有账户？"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/ToolActivityDisclosure.tsx
+#: src/components/vault/VaultCsvImport.tsx
 #: src/lib/ticket-status.ts
 #: src/pages/ActivityList.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -3209,6 +3281,10 @@ msgstr "拖放或粘贴图片"
 #: src/pages/BotContextMenu.tsx
 msgid "Duplicate"
 msgstr "复制"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Each login is saved to this vault so your bots can sign in with it. The file is read here and its passwords are encrypted like every other item; the file itself is not kept."
+msgstr ""
 
 #: src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
@@ -3262,6 +3338,10 @@ msgstr "把验证码发到我的邮箱"
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "需要验证邮箱"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Embedding model"
+msgstr ""
 
 #. placeholder {0}: humanizeTool(toolName)
 #: src/pages/shell/bot-settings-sections.tsx
@@ -3604,6 +3684,10 @@ msgstr "从"
 msgid "From {0}"
 msgstr "从 {0}"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "From a password manager's CSV backup."
+msgstr ""
+
 #: src/components/integrations/skills-dialog.tsx
 #: src/pages/plugins/add-menu.tsx
 #: src/pages/plugins/github-import.tsx
@@ -3666,6 +3750,11 @@ msgstr "返回首页"
 #: src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Go to bot"
 msgstr "前往 Bot"
+
+#. placeholder {0}: mcpOAuthRedirectUri()
+#: src/pages/McpServerForm.tsx
+msgid "Google’s MCP servers need an OAuth client created in Google Cloud. Add {0} as an authorized redirect URI and select “Use this client for an AI-powered agent”."
+msgstr ""
 
 #: src/pages/AdminAccessPage.tsx
 msgid "Grant"
@@ -3837,6 +3926,7 @@ msgid "Image upload area"
 msgstr "图片上传区域"
 
 #: src/components/AccountDataSettings.tsx
+#: src/components/VaultSettings.tsx
 msgid "Import"
 msgstr "导入"
 
@@ -3848,6 +3938,24 @@ msgstr "导入 Agent"
 #: src/components/AccountDataSettings.tsx
 msgid "Import data"
 msgstr "导入数据"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Import logins"
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Import passwords"
+msgstr ""
+
+#. placeholder {0}: result.imported
+#. placeholder {1}: result.imported === 1 ? "login" : "logins"
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Imported {0} {1}."
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Importing…"
+msgstr ""
 
 #: src/lib/ticket-status.ts
 msgid "In progress"
@@ -4048,6 +4156,10 @@ msgstr "键盘快捷键"
 #: src/components/vault/kinds.tsx
 msgid "Keys"
 msgstr "密钥"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Keyword search only"
+msgstr ""
 
 #: src/components/vault/LoginFieldsInput.tsx
 #: src/components/vault/VaultItemEditor.tsx
@@ -4649,6 +4761,10 @@ msgstr "需要 OAuth 客户端 ID"
 msgid "Needs attention"
 msgstr "需要处理"
 
+#: src/pages/model-settings/role-model-picker.tsx
+msgid "Needs credits"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Needs input"
 msgstr "需要输入"
@@ -4846,6 +4962,10 @@ msgstr "未找到 OpenClaw、Hermes 或 Agent 文档。"
 msgid "No pages match “{query}”."
 msgstr "没有与“{query}”匹配的页面。"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "no password"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "No remote MCP servers found"
 msgstr "没有找到远程 MCP 服务器"
@@ -4877,6 +4997,10 @@ msgstr "没有符合筛选的运行记录。"
 msgid "No runs yet"
 msgstr "还没有运行记录"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "no site"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "No skills yet"
 msgstr "暂无技能"
@@ -4901,6 +5025,10 @@ msgstr "无"
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "普通"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "not a login"
+msgstr ""
 
 #: src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
@@ -4953,6 +5081,12 @@ msgstr "无法正常工作"
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
 msgstr "暂无记忆"
+
+#: src/pages/Shell.tsx
+#: src/pages/shell/chat-context-menu.tsx
+#: src/pages/shell/side-panel.tsx
+msgid "Nothing to compact yet"
+msgstr ""
 
 #: src/pages/shell/bot-settings-sections.tsx
 msgid "Notifications"
@@ -5019,6 +5153,14 @@ msgstr "仅我"
 msgid "Only the bot's creator can set its webhook key."
 msgstr "只有 Bot 的创建者才能设置它的 Webhook 密钥。"
 
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Only the first 500 rows are imported."
+msgstr ""
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "Only the first 500 rows were read."
+msgstr ""
+
 #: src/components/pages/SharePopover.tsx
 msgid "Only you"
 msgstr "仅自己"
@@ -5052,6 +5194,12 @@ msgstr "打开 {title}"
 msgid "Open <0>{0}</0> and enter this code:"
 msgstr "打开 <0>{0}</0>，输入这个验证码："
 
+#: src/components/pages/PublicPageShell.tsx
+#: src/pages/Invite.tsx
+#: src/pages/SharedPage.tsx
+msgid "Open Agentic Smith"
+msgstr "打开 Agentic Smith"
+
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
 msgstr "打开通话"
@@ -5080,12 +5228,6 @@ msgstr "打开链接"
 #: src/pages/shell/chat-header.tsx
 msgid "Open navigation"
 msgstr "打开导航"
-
-#: src/components/pages/PublicPageShell.tsx
-#: src/pages/Invite.tsx
-#: src/pages/SharedPage.tsx
-msgid "Open Agentic Smith"
-msgstr "打开 Agentic Smith"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Open work"
@@ -5118,6 +5260,10 @@ msgstr "可选"
 #: src/pages/McpServerForm.tsx
 msgid "Optional header value"
 msgstr "可选请求头值"
+
+#: src/components/OpenRouterCreditsHint.tsx
+msgid "or choose the free router."
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/onboarding/model-step.tsx
@@ -5457,19 +5603,6 @@ msgstr "拉取请求"
 #: src/pages/ActivityList.tsx
 msgid "Queued"
 msgstr "排队中"
-
-#: src/pages/AccountSettingsOverlay.tsx
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Agentic Smith"
-msgstr "Agentic Smith"
-
-#: src/pages/onboarding/use-onboarding-model.ts
-msgid "Agentic Smith credits"
-msgstr "Agentic Smith 额度"
-
-#: src/pages/memory-providers/HonchoSettingsForm.tsx
-msgid "agentic-smith-shared and IDs starting with bot- are reserved for AgenticSmith."
-msgstr "agentic-smith-shared 和以 bot- 开头的 ID 保留给 Agentic Smith 使用。"
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
@@ -5825,6 +5958,10 @@ msgstr "请重新获取验证码"
 msgid "Requests"
 msgstr "请求"
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Reranks local history search results. Leave empty to search by keywords only."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
 msgstr "调研和写作"
@@ -5930,15 +6067,15 @@ msgstr "立即重试"
 msgid "Retry screen"
 msgstr "重新连接屏幕"
 
-#. placeholder {0}: call.botName
-#: src/components/call/CallCard.tsx
-msgid "Return to call with {0}"
-msgstr "返回与 {0} 的通话"
-
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/SlackInstallCallback.tsx
 msgid "Return to Agentic Smith"
 msgstr "返回 Agentic Smith"
+
+#. placeholder {0}: call.botName
+#: src/components/call/CallCard.tsx
+msgid "Return to call with {0}"
+msgstr "返回与 {0} 的通话"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -6443,6 +6580,10 @@ msgstr "在 <0>{0}</0> 登录，然后将代码粘贴到这里。"
 msgid "Sign in to Agentic Smith"
 msgstr "登录 Agentic Smith"
 
+#: src/components/VaultSettings.tsx
+msgid "Sign in to your account with your fingerprint, face, or device PIN. A website's own passkeys stay on your devices and can't be saved in the vault."
+msgstr ""
+
 #: src/lib/user-error.ts
 msgid "Sign in to your existing account to link SSO"
 msgstr "请登录现有账户以关联 SSO"
@@ -6467,6 +6608,10 @@ msgstr "登录已取消。请重试。"
 #: src/components/vault/VaultItemEditor.tsx
 msgid "Site"
 msgstr "网站"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "site isn't HTTPS"
+msgstr ""
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Sites you sign in to stay signed in for everyone in this space"
@@ -6631,6 +6776,19 @@ msgstr "启动"
 #: src/pages/Paywall.tsx
 msgid "Start {trialDays}-day free trial"
 msgstr "开始 {trialDays} 天免费试用"
+
+#. placeholder {0}: bot.name
+#: src/pages/shell/dialogs.tsx
+msgid "Start a fresh conversation with {0}?"
+msgstr ""
+
+#: src/pages/shell/dialogs.tsx
+msgid "Start fresh"
+msgstr ""
+
+#: src/pages/shell/composer-parts.tsx
+msgid "Start fresh conversation"
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Start plan"
@@ -6894,10 +7052,19 @@ msgstr "你的 Bot 工作所用的电脑。"
 msgid "The connection timed out."
 msgstr "连接超时。"
 
+#: src/pages/shell/dialogs.tsx
+msgid "The current conversation is saved to this chat’s files, then cleared. Current work stops."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "The model hit its output limit before finishing its reply."
 msgstr "模型在完成回复前达到了输出上限。"
+
+#. js-lingui-explicit-id
+#: src/lib/run-error.ts
+msgid "The model hit its output limit before writing a response."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -6940,6 +7107,10 @@ msgstr "共享链接将失效"
 #: src/components/ModelCredits.tsx
 msgid "The unused difference is credited to your next invoice."
 msgstr "未使用的差额将抵扣到你的下一张账单。"
+
+#: src/components/vault/VaultCsvImport.tsx
+msgid "the vault is full"
+msgstr ""
 
 #: src/pages/shell/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -7057,6 +7228,10 @@ msgstr "此模型无法读取图片。请选择支持图片的模型。"
 #: src/lib/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "此模型无法读取图片。请选择支持图片的模型。"
+
+#: src/components/OpenRouterCreditsHint.tsx
+msgid "This model needs OpenRouter credits."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -7452,6 +7627,10 @@ msgstr "请使用 2 到 64 个字符"
 msgid "Use a found model"
 msgstr "使用找到的模型"
 
+#: src/components/ModelCredits.tsx
+msgid "Use Agentic Smith credits"
+msgstr "使用 Agentic Smith 额度"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Use Connect to verify the key."
 msgstr "请使用“连接”验证密钥。"
@@ -7484,13 +7663,13 @@ msgstr "使用我的订阅或 API 密钥"
 msgid "Use Protected input for passwords."
 msgstr "输入密码时请用受保护输入。"
 
-#: src/components/ModelCredits.tsx
-msgid "Use Agentic Smith credits"
-msgstr "使用 Agentic Smith 额度"
-
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "最多 512 个字母、数字、_ 或 -。"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Used for screen work and images when the main model cannot see them."
+msgstr ""
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "User peer"
@@ -7566,6 +7745,10 @@ msgstr "查看全部"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
 msgstr "查看源代码"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Vision model"
+msgstr ""
 
 #: src/pages/settings-nav.ts
 #: src/pages/shell/bot-settings-sections.tsx
