@@ -331,6 +331,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["threads/stop", { botId: "missing-bot" }],
       ["threads/stopHelper", { botId: "missing-bot", messageId: "missing-message" }],
       ["threads/clear", { botId: "missing-bot" }],
+      ["threads/compact", { botId: "missing-bot" }],
       ["threads/followUp", { botId: "missing-bot", text: "Nope" }],
       [
         "threads/answer",
@@ -574,6 +575,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["vault/put"],
       ["vault/reveal"],
       ["vault/remove"],
+      ["vault/importCsv"],
       ["botSecrets/list"],
       ["botSecrets/put"],
       ["botSecrets/remove"],

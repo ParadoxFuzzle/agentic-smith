@@ -145,6 +145,31 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
           response: { type: "text", text: "History checked; proposal prepared." },
         },
         {
+          // The new thread has passed the compaction trigger, so the background job summarizes
+          // its oldest messages before the group run starts.
+          expect(request) {
+            expect(JSON.stringify(request.messages)).toContain(
+              "Produce a complete replacement summary",
+            );
+          },
+          response: {
+            type: "text",
+            text: "Aurora batch size must remain 37; approval pending: only prepare a proposal.",
+          },
+        },
+        {
+          // The prompt cap split the 100 long filler messages across a second batch.
+          expect(request) {
+            expect(JSON.stringify(request.messages)).toContain(
+              "Produce a complete replacement summary",
+            );
+          },
+          response: {
+            type: "text",
+            text: "Aurora batch size must remain 37; approval pending: only prepare a proposal.",
+          },
+        },
+        {
           expect: () => {},
           response: {
             type: "tool",
@@ -337,6 +362,8 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
           { timeout: 15000, interval: 100 },
         )
         .toBe("completed");
+      // Let the background compaction batches finish before the group run starts.
+      await handles.awaitIdle?.();
       const proposal = await rpc<{ content: string }>("computer/readFile", {
         botId: bot.id,
         path: "notes/proposal.txt",

@@ -1,5 +1,6 @@
 import type { AgentRuntimeEvent } from "@agentic-smith/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
+import { COMPACTION_TRIGGER_SIZE } from "./history-compaction.js";
 import type { RunContext } from "./run-context.js";
 import { createReplyState } from "./run-progress.js";
 import { completeRun, consumeRunEvents } from "./run-turn.js";
@@ -127,7 +128,7 @@ describe("daily check-in routine execution", () => {
 
 describe("history compaction scheduling", () => {
   it("enqueues compaction once enough history ages out under the default strategy", async () => {
-    const { ctx, enqueue } = await context({ nextMessageSeq: 75 });
+    const { ctx, enqueue } = await context({ nextMessageSeq: COMPACTION_TRIGGER_SIZE });
 
     await completeRun(ctx);
 
@@ -140,7 +141,7 @@ describe("history compaction scheduling", () => {
   });
 
   it("waits until the early batch has aged out", async () => {
-    const { ctx, enqueue } = await context({ nextMessageSeq: 74 });
+    const { ctx, enqueue } = await context({ nextMessageSeq: COMPACTION_TRIGGER_SIZE - 1 });
 
     await completeRun(ctx);
 

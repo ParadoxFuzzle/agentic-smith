@@ -11,7 +11,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 type UiWebModule = typeof UiWeb;
 
 /** Provider rows end with their "Connect" action; models show their name alone. */
-const optionName = (entry: Element) => entry.textContent?.replace(/Connect$/, "");
+const optionName = (entry: Element) =>
+  entry.textContent?.replace(/(Connect|Default|Needs credits)$/, "");
 const models = vi.hoisted(() => ({
   list: vi.fn(),
   role: vi.fn(),
@@ -600,23 +601,11 @@ it("shows the approval model only in Auto", async () => {
   }
 });
 
-it("keeps the computer-use model out of sight while the main model can see", async () => {
+it("shows the vision model list while the main model can see, defaulting to the main model", async () => {
   models.credentials.mockResolvedValue([deepseekCredential]);
   const view = await renderSettings();
   try {
     expect(section("main").textContent).toContain("DeepSeek Chat");
-    expect(view.container.querySelector('[data-testid="model-role-computer"]')).toBeNull();
-    // Someone who wants screen work on another model asks for it from the main model's menu.
-    await click(
-      section("main").querySelector(
-        '[data-testid="model-role-row-1"] button[aria-label$=" options"]',
-      ),
-    );
-    await click(
-      [...document.querySelectorAll('[role="menuitem"]')].find(
-        (entry) => entry.textContent === "Computer-use model…",
-      ),
-    );
     expect(
       section("computer").querySelector('[data-testid="model-role-default"]')?.textContent,
     ).toBe("Same as main model");

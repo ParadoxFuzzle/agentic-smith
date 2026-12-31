@@ -39,6 +39,19 @@ describe.skipIf(!enabled)("persisted source-verified history followups", () => {
         expect(serialized).toContain("do not repeat retrieval solely because the user asks again");
       };
       const key = "synthetic-history-followup-key";
+      const compactionStep =
+        size === 100
+          ? [
+              {
+                expect(request: ModelEmulatorRequest) {
+                  expect(JSON.stringify(request.messages)).toContain(
+                    "Produce a complete replacement summary",
+                  );
+                },
+                response: { type: "text" as const, text: verifiedReply },
+              },
+            ]
+          : [];
       const model = await startModelEmulator({
         apiKey: key,
         steps: [
@@ -78,6 +91,7 @@ describe.skipIf(!enabled)("persisted source-verified history followups", () => {
             },
             response: { type: "text", text: verifiedReply },
           },
+          ...compactionStep,
           {
             expect(request) {
               followup(request, 1);
@@ -140,13 +154,13 @@ describe.skipIf(!enabled)("persisted source-verified history followups", () => {
         expect(result).toMatchObject({
           status: "passed",
           toolCalls: 2,
-          modelCalls: 5,
+          modelCalls: size === 100 ? 6 : 5,
           cleanupFailed: false,
         });
         expect(result.historyPreparationState).toMatchObject({
           generation: 0,
           beforeCursor: size === 1000 ? 949 : null,
-          afterCursor: size === 1000 ? 949 : null,
+          afterCursor: size === 1000 ? 949 : size === 100 ? 49 : null,
         });
       } finally {
         await model.close();
